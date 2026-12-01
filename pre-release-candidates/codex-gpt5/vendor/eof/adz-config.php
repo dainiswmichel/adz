@@ -294,7 +294,6 @@ add_action( 'init', 'adzworld_settings_setup' );
  * Define the configured legacy rotation fields.
  */
 function adzworld_rotation_setting_array() {
-	global $adzworld_network_base_url;
 	$adz_publisher_options = get_option( 'adz_publisher_options' );
 	$publisher_user_id     = isset( $adz_publisher_options['adz_registered']['publisher_user_id'] ) ? absint( $adz_publisher_options['adz_registered']['publisher_user_id'] ) : 0;
 

@@ -375,9 +375,9 @@ class Adz_NetworkAuthorization {
 	 *
 	 * @return array|WP_Error Existing credentials or an actionable error.
 	 */
-	protected static function registration() {
+	public static function registration() {
 		$options      = get_option( 'adz_publisher_options', array() );
-		$registration = isset( $options['adz_registered'] ) ? $options['adz_registered'] : array();
+		$registration = is_array( $options ) ? ( $options['adz_registered'] ?? array() ) : array();
 		if ( ! is_array( $registration ) || empty( $registration['ID'] )
 			|| ! is_scalar( $registration['ID'] ) || empty( $registration['post_token'] ) || ! is_string( $registration['post_token'] )
 			|| empty( $registration['network_token'] ) || ! is_string( $registration['network_token'] ) ) {

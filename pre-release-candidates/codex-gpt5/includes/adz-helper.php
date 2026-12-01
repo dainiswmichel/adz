@@ -72,14 +72,21 @@ function adzworld_notice_paragraphs() {
 /**
  * Build a request URL for the legacy network ad endpoint.
  *
- * @param array  $registration Saved publisher registration.
- * @param string $referral_code Saved referral code, or an empty string.
+ * @param mixed  $referral_code Saved referral code, or an empty string.
  * @param mixed  $ad_id         Selected publisher advertisement identifier.
  * @param string $pool          Publisher or network ad pool.
- * @return string Request URL.
+ * @return string|WP_Error Request URL or a configuration error.
  */
-function adzworld_legacy_network_ad_url( $registration, $referral_code, $ad_id, $pool ) {
-	global $adzworld_network_base_url;
+function adzworld_legacy_network_ad_url( $referral_code, $ad_id, $pool ) {
+	$base = adzworld_network_base_url();
+	if ( '' === $base ) {
+		return new WP_Error( 'adzworld_network_url_missing', __( 'The advertising service URL is not configured.', 'adz-world' ) );
+	}
+
+	$registration = Adz_NetworkAuthorization::registration();
+	if ( is_wp_error( $registration ) ) {
+		return $registration;
+	}
 
 	return add_query_arg(
 		urlencode_deep(
@@ -87,12 +94,12 @@ function adzworld_legacy_network_ad_url( $registration, $referral_code, $ad_id, 
 				'id'            => (string) $registration['ID'],
 				'token'         => $registration['post_token'],
 				'nettoken'      => $registration['network_token'],
-				'referral_code' => $referral_code,
+				'referral_code' => is_scalar( $referral_code ) ? (string) $referral_code : '',
 				'publisher_ad'  => (string) $ad_id,
 				'ad_from'       => $pool,
 			)
 		),
-		$adzworld_network_base_url . 'wp-json/adz_server/v1/ads'
+		$base . 'wp-json/adz_server/v1/ads'
 	);
 }
 
@@ -506,8 +513,9 @@ function adzworld_network_enabled() {
  */
 function adzworld_network_base_url() {
 	$url = apply_filters( 'adzworld_ad_network_base_url', adzworld_home_url() );
+	$url = is_string( $url ) ? esc_url_raw( $url, array( 'http', 'https' ) ) : '';
 
-	return $url ? trailingslashit( esc_url_raw( $url ) ) : '';
+	return wp_parse_url( $url, PHP_URL_HOST ) ? trailingslashit( $url ) : '';
 }
 
 /**

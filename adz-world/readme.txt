@@ -5,7 +5,7 @@ Tags: advertising, consent, privacy, ads, ad management
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.2
+Stable tag: 1.1.3
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -282,6 +282,10 @@ controlled by adzAdmins.
 
 == Changelog ==
 
+= 1.1.3 =
+* Legacy ad requests use the configured advertising network URL.
+* Validate publisher registration before requesting network ads.
+
 = 1.1.2 =
 * Updated the default visitor information text and removed the developer credit.
   Information text saved by an adzAdmin is preserved.
@@ -318,6 +322,9 @@ controlled by adzAdmins.
 
 
 == Upgrade Notice ==
+= 1.1.3 =
+Fixes the destination and publisher registration checks for legacy network ad requests.
+
 = 1.1.2 =
 Clarifies the default visitor information and fixes legacy network ad request encoding.
 

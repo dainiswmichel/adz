@@ -50,6 +50,20 @@
   This document itemizes work; it does not repair code, select winners, run a gate, authorize publication, or certify compliance.</div>
 </header>
 
+<section id="codex-1-1-3-network-requests-2026-12-01">
+<h2>Codex — 1.1.3 legacy network ad requests</h2>
+<p class="meta">2026-12-01. Based on WordPress.org SVN 1.1.2, revision
+<code>3828199</code>. Amit’s candidate is recorded in <code>37ec3bc</code>.</p>
+<p>Both legacy ad handlers use the configured network URL and validate publisher
+registration before sending an ad request. WordPress HTTP interception verified
+the default and custom destinations, query values, missing credentials, invalid
+referral codes, and opt-out. The AJAX close flow completed locally.</p>
+<p>All 13 release gate sections passed. The exact ZIP activated and reactivated
+on clean WordPress, passed strict Plugin Check, and rendered all nine desk tabs
+and a public rotation. The active adz-world.com copy matches the 91-file ZIP.
+WordPress.org SVN publication is pending review.</p>
+</section>
+
 <section id="codex-1-1-2-review-2026-11-26">
 <h2>Codex — 1.1.2 patch for review</h2>
 <p class="meta"><strong>Date:</strong> 2026-11-26. Local working tree:
