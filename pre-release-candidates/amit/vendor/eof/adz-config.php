@@ -294,7 +294,6 @@ add_action( 'init', 'adzworld_settings_setup' );
  * Define the configured legacy rotation fields.
  */
 function adzworld_rotation_setting_array() {
-	global $adzworld_network_base_url;
 	$adz_publisher_options = get_option( 'adz_publisher_options' );
 	$publisher_user_id     = isset( $adz_publisher_options['adz_registered']['publisher_user_id'] ) ? absint( $adz_publisher_options['adz_registered']['publisher_user_id'] ) : 0;
 
@@ -413,7 +412,7 @@ function adzworld_rotation_setting_array() {
 
 					'adz_template'        => array(
 						'type'    => 'select',
-						'title'   => 'adz template',
+						'title'   => __( 'Countdown ad layout', 'adz-world' ),
 						'desc'    => '',
 						'default' => '',
 						'sizes'   => 'small',
@@ -615,16 +614,5 @@ function adzworld_list_all_user_roles() {
  * List shipped advertisement templates.
  */
 function adzworld_get_ad_template() {
-	$adz_template_list = array();
-	$dir               = ADZ_WORLD . 'adz-templates';
-	$templates         = scandir( $dir, 1 );
-	if ( ! empty( $templates ) ) {
-		foreach ( $templates as $template ) {
-			$ext = pathinfo( $template, PATHINFO_EXTENSION );
-			if ( 'php' === $ext ) {
-				$adz_template_list[ $template ] = $template;
-			}
-		}
-	}
-	return $adz_template_list;
+	return adzworld_countdown_layouts();
 }

@@ -1342,7 +1342,7 @@ function adzworld_network_page() {
 	echo '<p>' . esc_html(
 		sprintf(
 			/* translators: %s: product name. */
-			__( 'Use a shortcode registered by a provider or advertising plugin already installed on this site. Raw JavaScript is not accepted here. The saved source becomes available to %s rotations.', 'adz-world' ),
+			__( 'Choose a shortcode registered by an advertising plugin already installed on this site and enter its settings, such as an ad ID. %s builds the shortcode from these values; code and markup are not accepted. The saved source becomes available to rotations.', 'adz-world' ),
 			ADZWORLD_NAME
 		)
 	) . '</p>';
@@ -1360,7 +1360,31 @@ function adzworld_network_page() {
 	wp_nonce_field( 'adzworld_rotation_source', 'adzworld_source_nonce' );
 	echo '<div class="adzworld-provider-fields"><p><label for="adzworld-source-key">' . esc_html__( 'Source key', 'adz-world' ) . '</label><br><input id="adzworld-source-key" name="source_key" maxlength="50" pattern="[a-z][a-z0-9_-]{0,49}" required></p>';
 	echo '<p><label for="adzworld-source-label">' . esc_html__( 'Display label', 'adz-world' ) . '</label><br><input id="adzworld-source-label" name="source_label" maxlength="200" required></p>';
-	echo '<p><label for="adzworld-source-shortcode">' . esc_html__( 'Existing provider shortcode', 'adz-world' ) . '</label><br><input id="adzworld-source-shortcode" name="source_shortcode" maxlength="2000" placeholder="[the_ad id=&quot;123&quot;]" required></p></div>';
+	echo '<p><label for="adzworld-source-tag">' . esc_html__( 'Provider shortcode', 'adz-world' ) . '</label><br><select id="adzworld-source-tag" name="source_tag">';
+	echo '<option value="">' . esc_html__( 'Choose a registered shortcode', 'adz-world' ) . '</option>';
+	foreach ( adzworld_provider_shortcode_tags() as $tag ) {
+		echo '<option value="' . esc_attr( $tag ) . '">' . esc_html( $tag ) . '</option>';
+	}
+	echo '</select></p></div>';
+	echo '<fieldset class="adzworld-provider-settings"><legend>' . esc_html__( 'Shortcode settings (optional)', 'adz-world' ) . '</legend>';
+	echo '<p class="description">' . esc_html__( 'Enter each setting the provider documents, for example the name id and the value 123. Values are plain text.', 'adz-world' ) . '</p>';
+	for ( $index = 1; $index <= ADZWORLD_PROVIDER_ATTRIBUTE_MAX; $index++ ) {
+		echo '<p><label for="adzworld-source-name-' . esc_attr( (string) $index ) . '">' . esc_html(
+			sprintf(
+				/* translators: %d: setting row number. */
+				__( 'Setting %d name', 'adz-world' ),
+				$index
+			)
+		) . '</label> <input id="adzworld-source-name-' . esc_attr( (string) $index ) . '" name="source_attribute_name[]" maxlength="40" pattern="[a-z][a-z0-9_-]{0,39}"> ';
+		echo '<label for="adzworld-source-value-' . esc_attr( (string) $index ) . '">' . esc_html(
+			sprintf(
+				/* translators: %d: setting row number. */
+				__( 'Setting %d value', 'adz-world' ),
+				$index
+			)
+		) . '</label> <input id="adzworld-source-value-' . esc_attr( (string) $index ) . '" name="source_attribute_value[]" maxlength="200"></p>';
+	}
+	echo '</fieldset>';
 	echo '<p><label><input type="checkbox" name="remove_source" value="yes"> ' . esc_html__( 'Remove the source with this key', 'adz-world' ) . '</label></p>';
 	submit_button( __( 'Save provider source', 'adz-world' ), 'secondary', 'submit', false );
 	echo '</form></section>';

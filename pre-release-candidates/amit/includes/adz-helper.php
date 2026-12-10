@@ -23,15 +23,15 @@ function adzworld_notice_default_text() {
 		__( '¶ 1. Before you say anything — We do not know who you are and we collect nothing. No session is started, no cookie is set, and nothing about you is written down. You are shown adz specified by adzadmins, and that is all that happens.', 'adz-world' ),
 		__( 'Most people using modern technology have, often unknowingly, agreed to terms that permit extensive surveillance and tracking by Big Tech. Governments also engage in digital surveillance, sometimes without people’s knowledge or consent.', 'adz-world' ),
 		__( 'Every visit to this site costs its owner money, whether the visitor is a human being, a bot, an artificial intelligence system, or a web crawler. Advertising helps pay for the content and services that people enjoy without charge. Site owners also need to protect themselves against malicious or abusive consumption of their resources. But neither the cost of providing a website nor the need to protect it justifies surveilling the people who visit.', 'adz-world' ),
-		__( '¶ 2. What we cannot speak for — Much of today’s digital advertising operates through surveillance-based capitalism. Surveillance Tracking Advertising, Logging & Knowledge Systems (S.T.A.L.K.S.) follow people across websites and applications, collecting information about their activities. Surveillance Capitalism Advertising Manipulation Systems (S.C.A.M.S.) turn that information into behavioral profiles and predictions designed to influence purchasing decisions. Slimy Loser Advertising Placement Systems (S.L.A.P.S.) then use those predictions to determine which advertisements people see.', 'adz-world' ),
+		__( '¶ 2. What we cannot speak for — Some advertising systems follow people across websites and apps and collect information about their activity. They use that information to build profiles, predict interests, and decide which ads to show.', 'adz-world' ),
 		__( 'Rather than simply asking people what they want, these systems watch what people do, track and log their behavior, guess what they might want, and attempt to manipulate their decisions.', 'adz-world' ),
 		__( 'A slot on this page may be filled by a third-party advertising network, such as Google AdSense, Google Ad Manager, Taboola, Outbrain, Criteo or Amazon Advertising. These networks may employ Surveillance Advertising Display Systems (S.A.D.S.). They operate under their own terms and arrangements with the site owner, not ours. We cannot control their data collection, but we can tell you when their advertising is present.', 'adz-world' ),
 		__( '¶ 3. When you tell us what you want — Permission-based advertising works differently. Rather than watching your behavior and guessing what you might want, we simply let you tell us.', 'adz-world' ),
 		__( 'Typing what you are looking for, or rating adz, starts a session. The session consists of a timestamped identifier and the words or preferences you chose. These are used to select relevant adz, not to construct a behavioral profile. The session does not require your name, email or address, is not joined to other personal information, and ends when you close your browser.', 'adz-world' ),
 		__( '¶ 4. If you make a profile — Your advertising preferences are kept with your account on this site. Rather than allowing advertisers to build a profile about you through surveillance, you create and control your own profile.', 'adz-world' ),
-		__( 'This plugin can then act for you the way a lawyer acts for a client: representing your expressed interests to advertisers, so that what reaches you reflects what you actually want to buy, rather than what someone has guessed you might buy.', 'adz-world' ),
+		__( 'The plugin uses the preferences you save to serve ads relevant to your stated interests.', 'adz-world' ),
 		__( 'Your preferences belong under your control. You can see them, change them, and delete them.', 'adz-world' ),
-		__( '¶ 5. Summary — This site offers enjoyable permission-based advertising instead of surveillance-based advertising. Adz are shown because you asked for them. “Old style” surveillance-based advertising brings you annoyance and inconvenience. Newer-style permission-based adz bring you joy and convenience: that is the whole idea.', 'adz-world' ),
+		__( '¶ 5. Summary — You can choose what kinds of ads you’d like to see.', 'adz-world' ),
 	);
 
 	return implode( "\n\n", $paragraphs );
@@ -70,6 +70,40 @@ function adzworld_notice_paragraphs() {
 }
 
 /**
+ * Build a request URL for the legacy network ad endpoint.
+ *
+ * @param mixed  $referral_code Saved referral code, or an empty string.
+ * @param mixed  $ad_id         Selected publisher advertisement identifier.
+ * @param string $pool          Publisher or network ad pool.
+ * @return string|WP_Error Request URL or a configuration error.
+ */
+function adzworld_legacy_network_ad_url( $referral_code, $ad_id, $pool ) {
+	$base = adzworld_network_base_url();
+	if ( '' === $base ) {
+		return new WP_Error( 'adzworld_network_url_missing', __( 'The advertising service URL is not configured.', 'adz-world' ) );
+	}
+
+	$registration = Adz_NetworkAuthorization::registration();
+	if ( is_wp_error( $registration ) ) {
+		return $registration;
+	}
+
+	return add_query_arg(
+		urlencode_deep(
+			array(
+				'id'            => (string) $registration['ID'],
+				'token'         => $registration['post_token'],
+				'nettoken'      => $registration['network_token'],
+				'referral_code' => is_scalar( $referral_code ) ? (string) $referral_code : '',
+				'publisher_ad'  => (string) $ad_id,
+				'ad_from'       => $pool,
+			)
+		),
+		$base . 'wp-json/adz_server/v1/ads'
+	);
+}
+
+/**
  * Render the scheduled page-advertising request controls.
  *
  * @param int    $ad_visibility Countdown seconds.
@@ -85,8 +119,8 @@ function adzworld_notice_paragraphs() {
  */
 function adzworld_get_advertise( $ad_visibility, $ad_visibility_interval, $repeat_times, $target_type, $target, $ad_to_serve, $rotations_id, $sequence, $display_type, $adz_template ) {
 
-	if ( ! isset( $_SESSION['first_time'] ) ) {
-		$_SESSION['first_time'] = time() + $ad_visibility_interval;
+	if ( false === adzworld_browser_state_get( 'legacy_ad_timer' ) ) {
+		adzworld_browser_state_set( 'legacy_ad_timer', time() + (int) $ad_visibility_interval );
 	}
 
 	adzworld_legacy_request(
@@ -115,9 +149,8 @@ function adzworld_get_advertise( $ad_visibility, $ad_visibility_interval, $repea
  */
 function adzworld_get_advertise_popup( $ad_visibility, $ad_visibility_interval, $repeat_times, $target_type, $target, $ad_to_serve, $rotations_id, $sequence, $display_type, $adz_template ) {
 
-	if ( ! isset( $_SESSION['first_time'] ) ) {
-		$_SESSION['first_time'] = time() + $ad_visibility_interval;
-
+	if ( false === adzworld_browser_state_get( 'legacy_ad_timer' ) ) {
+		adzworld_browser_state_set( 'legacy_ad_timer', time() + (int) $ad_visibility_interval );
 	}
 	?>
 	<div id="show_overlay" class="adz_overlay">
@@ -298,18 +331,103 @@ function adzworld_local_ad_response( $post_id ) {
 function adzworld_ad_allowed_html() {
 	$allowed           = wp_kses_allowed_html( 'post' );
 	$allowed['iframe'] = array(
-		'src'    => true,
-		'height' => true,
-		'width'  => true,
-		'title'  => true,
+		'src'            => true,
+		'height'         => true,
+		'width'          => true,
+		'title'          => true,
+		'sandbox'        => true,
+		'loading'        => true,
+		'referrerpolicy' => true,
 	);
 	return $allowed;
 }
 
 /**
+ * Read a key-like query argument, such as a screen tab, for display only.
+ *
+ * The value selects what is shown and changes nothing, so no nonce applies. It
+ * is sanitized by the input filter and then reduced to a WordPress key.
+ *
+ * @param string $name Query argument name.
+ * @return string Sanitized key, or an empty string when absent.
+ */
+function adzworld_query_key( $name ) {
+	$value = filter_input( INPUT_GET, $name, FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+	return is_string( $value ) ? sanitize_key( $value ) : '';
+}
+
+/**
+ * Read a file-name query argument, such as a layout choice, for display only.
+ *
+ * @param string $name Query argument name.
+ * @return string Sanitized file name, or an empty string when absent.
+ */
+function adzworld_query_file_name( $name ) {
+	$value = filter_input( INPUT_GET, $name, FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+	return is_string( $value ) ? sanitize_file_name( $value ) : '';
+}
+
+/**
+ * Whether a settings form's submit button was posted.
+ *
+ * Only presence is read. The save routine that runs next verifies the nonce
+ * and capability and sanitizes every field it uses.
+ *
+ * @param string $name Submit field name.
+ * @return bool Whether the field was posted.
+ */
+function adzworld_form_submitted( $name ) {
+	return null !== filter_input( INPUT_POST, $name, FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+}
+
+/**
+ * Sandbox applied to every advertising iframe.
+ *
+ * Scripts, forms, plugins and same-origin access stay disabled, so the framed
+ * page cannot run JavaScript in the visitor's browser. A link inside the frame
+ * may still open in a new tab.
+ *
+ * @return string Space-separated sandbox tokens.
+ */
+function adzworld_iframe_sandbox() {
+	return 'allow-popups allow-popups-to-escape-sandbox';
+}
+
+/**
+ * Give every iframe in advertising markup the fixed sandbox.
+ *
+ * Any sandbox value already present in the markup is replaced, so an ad cannot
+ * grant itself scripts or same-origin access. A source that is not HTTPS is
+ * removed.
+ *
+ * @param string $html Sanitized advertising markup.
+ * @return string Markup whose iframes are sandboxed.
+ */
+function adzworld_sandbox_iframes( $html ) {
+	$html = (string) $html;
+	if ( false === stripos( $html, '<iframe' ) ) {
+		return $html;
+	}
+	$tags = new WP_HTML_Tag_Processor( $html );
+	while ( $tags->next_tag( 'iframe' ) ) {
+		$src = $tags->get_attribute( 'src' );
+		$src = is_string( $src ) ? esc_url_raw( $src, array( 'https' ) ) : '';
+		if ( '' === $src ) {
+			$tags->remove_attribute( 'src' );
+		} else {
+			$tags->set_attribute( 'src', $src );
+		}
+		$tags->set_attribute( 'sandbox', adzworld_iframe_sandbox() );
+		$tags->set_attribute( 'referrerpolicy', 'no-referrer' );
+	}
+	return $tags->get_updated_html();
+}
+
+/**
  * Render only the plugin's iframe shortcode within sanitized ad content.
  *
- * An advertising service must not be able to execute arbitrary site shortcodes.
+ * An advertising service must not be able to execute arbitrary site shortcodes,
+ * and every iframe it supplies is sandboxed.
  *
  * @param string $content Advertising markup.
  * @return string Safe ad markup.
@@ -317,7 +435,7 @@ function adzworld_ad_allowed_html() {
 function adzworld_ad_content( $content ) {
 	$content = wp_kses( $content, adzworld_ad_allowed_html() );
 	$content = preg_replace_callback( '/' . get_shortcode_regex( array( 'adzworld_iframe' ) ) . '/', 'do_shortcode_tag', $content );
-	return wp_kses( $content, adzworld_ad_allowed_html() );
+	return adzworld_sandbox_iframes( wp_kses( $content, adzworld_ad_allowed_html() ) );
 }
 
 /**
@@ -400,7 +518,7 @@ function adzworld_check_rotation_completed( $rotation ) {
 function adzworld_validate_rotation_id( $rotation_id ) {
 	$rotation_id = is_scalar( $rotation_id ) ? (string) $rotation_id : '';
 
-	return preg_match( '/^adz_rotation_[0-9]+$/', $rotation_id ) ? $rotation_id : '';
+	return preg_match( '/\Aadz_rotation_[0-9]+\z/', $rotation_id ) ? $rotation_id : '';
 }
 
 /**
@@ -443,6 +561,9 @@ function adzworld_update_rotation_state( $rotation_id, $state ) {
 		return false;
 	}
 
+	// Keep the key discoverable after the rotation is removed, even if its state does not autoload.
+	add_option( 'adzworld_rotation_state_key_' . $rotation_id, '1', '', true );
+
 	return update_option( $rotation_id, $state );
 }
 
@@ -477,46 +598,9 @@ function adzworld_network_enabled() {
  */
 function adzworld_network_base_url() {
 	$url = apply_filters( 'adzworld_ad_network_base_url', adzworld_home_url() );
+	$url = is_string( $url ) ? esc_url_raw( $url, array( 'http', 'https' ) ) : '';
 
-	return $url ? trailingslashit( esc_url_raw( $url ) ) : '';
-}
-
-/**
- * Legacy network request for one advertisement.
- *
- * Every value is URL-encoded, so a credential, referral code or ad identifier
- * cannot add or replace query arguments. A pool other than "network" requests
- * a publisher advertisement.
- *
- * @param array  $registration Stored publisher registration.
- * @param mixed  $ad_options   Saved plugin settings.
- * @param string $ad_to_serve  Publisher advertisement identifier.
- * @param mixed  $pool         Pool to draw from: publisher or network.
- * @return string Request URL, or '' when no network is configured.
- */
-function adzworld_network_ads_url( $registration, $ad_options, $ad_to_serve, $pool ) {
-	$base = adzworld_network_base_url();
-	if ( '' === $base ) {
-		return '';
-	}
-	$registration = is_array( $registration ) ? $registration : array();
-	$value        = static function ( $source, $key ) {
-		return is_array( $source ) && isset( $source[ $key ] ) && is_scalar( $source[ $key ] ) ? (string) $source[ $key ] : '';
-	};
-
-	return add_query_arg(
-		urlencode_deep(
-			array(
-				'id'            => $value( $registration, 'ID' ),
-				'token'         => $value( $registration, 'post_token' ),
-				'nettoken'      => $value( $registration, 'network_token' ),
-				'referral_code' => $value( $ad_options, 'referral_code' ),
-				'publisher_ad'  => (string) $ad_to_serve,
-				'ad_from'       => 'network' === $pool ? 'network' : 'publisher',
-			)
-		),
-		$base . 'wp-json/adz_server/v1/ads'
-	);
+	return wp_parse_url( $url, PHP_URL_HOST ) ? trailingslashit( $url ) : '';
 }
 
 /**
@@ -619,25 +703,29 @@ function adzworld_resolve_template( $template ) {
 		return '';
 	}
 
-	return ADZ_WORLD . 'adz-templates/' . $template;
+	$file = ADZ_WORLD . 'adz-templates/' . $template;
+	return is_readable( $file ) ? $file : '';
 }
 
 /**
- * The template files shipped in adz-templates/.
+ * The named countdown layouts shipped in adz-templates/.
+ *
+ * @return array<string,string> Template filenames and their labels.
+ */
+function adzworld_countdown_layouts() {
+	return array(
+		'countdown-layout.php'     => __( 'Countdown above and below', 'adz-world' ),
+		'countdown-top-layout.php' => __( 'Countdown above only', 'adz-world' ),
+	);
+}
+
+/**
+ * The available countdown layout filenames.
  *
  * @return string[] Filenames.
  */
 function adzworld_available_templates() {
-	static $templates = null;
-
-	if ( null !== $templates ) {
-		return $templates;
-	}
-
-	$found     = glob( ADZ_WORLD . 'adz-templates/*.php' );
-	$templates = $found ? array_map( 'basename', $found ) : array();
-
-	return $templates;
+	return array_keys( adzworld_countdown_layouts() );
 }
 
 /**

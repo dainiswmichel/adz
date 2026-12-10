@@ -47,7 +47,7 @@ if ( ! class_exists( 'EOF_Views' ) ) :
 		public function admin_options_page() {
 
 			$section_ids   = array_keys( $this->parent->sections );
-			$requested_tab = filter_input( INPUT_GET, 'tab', FILTER_UNSAFE_RAW );
+			$requested_tab = filter_input( INPUT_GET, 'tab', FILTER_SANITIZE_FULL_SPECIAL_CHARS );
 			$active_tab    = is_string( $requested_tab ) ? sanitize_key( $requested_tab ) : $section_ids[0];
 			$base_url      = menu_page_url( $this->parent->configs['page_slug'], false );
 			if ( ! isset( $this->parent->sections[ $active_tab ] ) ) {

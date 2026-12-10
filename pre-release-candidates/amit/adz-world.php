@@ -2,7 +2,7 @@
 /**
  * Plugin Name: adz-world
  * Description: Run your website like a TV station by requiring adz views in exchange for access to content.
- * Version: 1.1.1
+ * Version: 1.1.3
  * Author: dainismichel
  * Author URI: http://www.dainiswmichel.com
  * License: GPLv3
@@ -17,7 +17,7 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit; // Exit if accessed directly.
 }
-define( 'ADZWORLD_VERSION', '1.1.1' );
+define( 'ADZWORLD_VERSION', '1.1.3' );
 
 /**
  * Product name and public site.
@@ -69,15 +69,12 @@ function adzworld_home_host() {
 	return is_string( $host ) ? $host : '';
 }
 
-global $adzworld_network_base_url;
-$adzworld_network_base_url = adzworld_home_url();
 require_once __DIR__ . '/vendor/eof/eof.php';
 require_once __DIR__ . '/vendor/eof/core/class-eof-field.php';
 require_once __DIR__ . '/vendor/eof/adz-config.php';
 require_once __DIR__ . '/classes/class-adz-networkauthorization.php';
 require_once __DIR__ . '/classes/eof_fields/class-eof-field-dynamic.php';
 require_once __DIR__ . '/classes/eof_fields/class-eof-field-select-caps.php';
-require_once __DIR__ . '/session-handling.php';
 require_once __DIR__ . '/includes/adz-helper.php';
 require_once __DIR__ . '/includes/adz-cpt-ads.php';
 require_once __DIR__ . '/includes/adz-shortcode.php';
@@ -87,6 +84,8 @@ require_once __DIR__ . '/includes/adz-preference-ui.php';
 require_once __DIR__ . '/includes/adzworld-feedback.php';
 require_once __DIR__ . '/includes/adzworld-responses.php';
 require_once __DIR__ . '/includes/adzworld-logs.php';
+require_once __DIR__ . '/includes/adzworld-audience-messages.php';
+require_once __DIR__ . '/includes/adzworld-audience-profile.php';
 require_once __DIR__ . '/includes/adzworld-affiliates.php';
 require_once __DIR__ . '/includes/adzworld-products.php';
 require_once __DIR__ . '/includes/adzworld-ebay.php';
@@ -173,8 +172,7 @@ function adzworld_is_plugin_admin_screen() {
 		return true;
 	}
 
-	$page = filter_input( INPUT_GET, 'page', FILTER_UNSAFE_RAW );
-	$page = is_string( $page ) ? sanitize_key( $page ) : '';
+	$page = adzworld_query_key( 'page' );
 
 	return function_exists( 'adzworld_desk_submenu_slugs' )
 		&& in_array( $page, adzworld_desk_submenu_slugs(), true );
@@ -194,11 +192,8 @@ function adzworld_enqueue_scripts_admin() {
 		'adz_admin_script',
 		'adzworldAdmin',
 		array(
-			'ajaxUrl'       => admin_url( 'admin-ajax.php' ),
-			'nonce'         => wp_create_nonce( 'adzworld_template_settings' ),
 			'iframePrompt'  => __( 'Enter the HTTPS URL to display in this advertisement:', 'adz-world' ),
-			'iframeInvalid' => __( 'Enter a complete HTTP or HTTPS URL.', 'adz-world' ),
-			'settingsError' => __( 'Template settings could not be loaded. Try again.', 'adz-world' ),
+			'iframeInvalid' => __( 'Enter a complete HTTPS URL.', 'adz-world' ),
 		)
 	);
 }//end adzworld_enqueue_scripts_admin()
@@ -211,12 +206,18 @@ add_action( 'admin_enqueue_scripts', 'adzworld_enqueue_scripts_admin' );
  * Serve or close an ad only for a verified, server-rendered configuration.
  */
 function adzworld_get_advertise_content() {
-	if ( ! adzworld_verify_ad_context( wp_unslash( $_POST ) ) ) {
-		wp_send_json_error( array( 'message' => __( 'The advertising configuration could not be verified. Reload the page before trying again.', 'adz-world' ) ), 403 );
-	}
 	$nonce = isset( $_REQUEST['adz_nonce'] ) && is_string( $_REQUEST['adz_nonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['adz_nonce'] ) ) : '';
 	if ( ! wp_verify_nonce( $nonce, 'adzdotworld' ) ) {
 		wp_send_json_error( array( 'message' => __( 'The advertising request could not be verified.', 'adz-world' ) ), 403 );
+	}
+	$context = array();
+	foreach ( array_merge( adzworld_ad_request_keys(), array( 'adzworld_context' ) ) as $field ) {
+		if ( isset( $_POST[ $field ] ) ) {
+			$context[ $field ] = is_string( $_POST[ $field ] ) ? sanitize_text_field( wp_unslash( $_POST[ $field ] ) ) : false;
+		}
+	}
+	if ( ! adzworld_verify_ad_context( $context ) ) {
+		wp_send_json_error( array( 'message' => __( 'The advertising configuration could not be verified. Reload the page before trying again.', 'adz-world' ) ), 403 );
 	}
 	$closing = isset( $_POST['close_adz'] ) && 'true' === $_POST['close_adz'];
 	if ( ! isset( $_POST['ad_visibility_interval'], $_POST['target'] )
@@ -228,16 +229,9 @@ function adzworld_get_advertise_content() {
 	if ( ! $closing && ! isset( $_POST['display_type'], $_POST['adz_template'], $_POST['sequence'], $_POST['repeat_times'] ) ) {
 		wp_send_json_error( array( 'message' => __( 'The advertising request is missing its presentation configuration.', 'adz-world' ) ), 400 );
 	}
-	$adz_ad_options        = get_option( 'adz_ad_options' );
-	$adz_publisher_options = get_option( 'adz_publisher_options' );
-	$reg                   = false;
-	if ( isset( $adz_publisher_options['adz_registered'] ) ) {
-		$reg = $adz_publisher_options['adz_registered'];
-	}
-	$remote_ads = adzworld_network_enabled();
-	if ( $remote_ads && ! $reg ) {
-		wp_send_json_error( array( 'message' => __( 'The advertising service is enabled but not registered.', 'adz-world' ) ), 503 );
-	}
+	$adz_ad_options = get_option( 'adz_ad_options' );
+	$remote_ads     = adzworld_network_enabled();
+
 	$next_adz_pool = get_option( 'next_adz_pool' );
 	if ( 'visitor' === $next_adz_pool ) {
 		$next_adz_pool = 'publisher';
@@ -249,10 +243,12 @@ function adzworld_get_advertise_content() {
 	}
 	$rotation_adz_pool = $rotation_id ? get_option( $rotation_id ) : array();
 	$ad_to_serve_val   = isset( $_POST['ad_to_serve'] ) && is_scalar( $_POST['ad_to_serve'] ) ? sanitize_text_field( wp_unslash( $_POST['ad_to_serve'] ) ) : '';
-
-	$ad_network_url = '';
 	if ( $remote_ads && ! $closing ) {
-		$ad_network_url = adzworld_network_ads_url( $reg, $adz_ad_options, $ad_to_serve_val, $next_adz_pool );
+		$next_adz_pool  = 'network' === $next_adz_pool ? 'network' : 'publisher';
+		$ad_network_url = adzworld_legacy_network_ad_url( $adz_ad_options['referral_code'] ?? '', $ad_to_serve_val, $next_adz_pool );
+		if ( is_wp_error( $ad_network_url ) ) {
+			wp_send_json_error( array( 'message' => $ad_network_url->get_error_message() ), 503 );
+		}
 	} elseif ( ! $remote_ads ) {
 		$next_adz_pool = 'publisher';
 	}
@@ -310,12 +306,11 @@ function adzworld_get_advertise_content() {
 			$display_type = sanitize_text_field( wp_unslash( $_POST['display_type'] ) );
 
 			if ( empty( $adz_views ) ) {
-				if ( isset( $_SESSION['first_time'] ) && $_SESSION['first_time'] >= time() ) {
+				if ( (int) adzworld_browser_state_get( 'legacy_ad_timer' ) >= time() ) {
 					echo 'continue';
 					exit;
-				} else {
-					$_SESSION['first_time'] = time() + sanitize_text_field( wp_unslash( $_POST['ad_visibility_interval'] ) );
 				}
+				adzworld_browser_state_set( 'legacy_ad_timer', time() + (int) $_POST['ad_visibility_interval'] );
 
 				$adz_template_file = adzworld_resolve_template( isset( $_POST['adz_template'] ) ? sanitize_text_field( wp_unslash( $_POST['adz_template'] ) ) : '' );
 				if ( '' === $adz_template_file ) {
@@ -369,12 +364,11 @@ function adzworld_get_advertise_content() {
 
 				if ( $seconds >= $interval_in_sec && ( $adz_views->number_of_times < $_POST['repeat_times'] || 'infinite' === sanitize_text_field( wp_unslash( $_POST['repeat_times'] ) ) ) ) {
 
-					if ( isset( $_SESSION['first_time'] ) && $_SESSION['first_time'] >= time() ) {
+					if ( (int) adzworld_browser_state_get( 'legacy_ad_timer' ) >= time() ) {
 						echo 'continue';
 						exit;
-					} else {
-						$_SESSION['first_time'] = time() + intval( $_POST['ad_visibility_interval'] );
 					}
+					adzworld_browser_state_set( 'legacy_ad_timer', time() + (int) $_POST['ad_visibility_interval'] );
 
 					$adz_template_file = adzworld_resolve_template( isset( $_POST['adz_template'] ) ? sanitize_text_field( wp_unslash( $_POST['adz_template'] ) ) : '' );
 					if ( '' === $adz_template_file ) {
@@ -683,20 +677,14 @@ function adzworld_show_advertisement( $roatations, $ad_to_serve, $repeat_times )
 		update_option( 'next_adz_pool', 'publisher' );
 	}
 	$adz_ad_options = get_option( 'adz_ad_options' );
+	$remote_ads     = adzworld_network_enabled();
 
-	$adz_publisher_options = get_option( 'adz_publisher_options' );
-	$reg                   = false;
-	if ( isset( $adz_publisher_options['adz_registered'] ) ) {
-		$reg = $adz_publisher_options['adz_registered'];
-	}
-	$remote_ads = adzworld_network_enabled();
-	if ( $remote_ads && ! $reg ) {
-		return;
-	}
-
-	$ad_network_url = '';
 	if ( $remote_ads ) {
-		$ad_network_url = adzworld_network_ads_url( $reg, $adz_ad_options, $ad_to_serve, $next_adz_pool );
+		$next_adz_pool  = 'network' === $next_adz_pool ? 'network' : 'publisher';
+		$ad_network_url = adzworld_legacy_network_ad_url( $adz_ad_options['referral_code'] ?? '', $ad_to_serve, $next_adz_pool );
+		if ( is_wp_error( $ad_network_url ) ) {
+			return;
+		}
 	} else {
 		$next_adz_pool = 'publisher';
 	}
@@ -737,7 +725,7 @@ function adzworld_show_advertisement( $roatations, $ad_to_serve, $repeat_times )
 						array_shift( $un_serverd );
 						$roatation_stats['served'][]  = $ad_to_serve;
 						$roatation_stats['un_served'] = $un_serverd;
-						update_option( $roatations['rotation_id'], $roatation_stats );
+						adzworld_update_rotation_state( $rotation_id, $roatation_stats );
 
 					} else {
 						array_shift( $rotation_adz_pool['un_served'] );
@@ -746,7 +734,7 @@ function adzworld_show_advertisement( $roatations, $ad_to_serve, $repeat_times )
 							$rotation_adz_pool['un_served'] = array();
 						}
 						$roatation_stats['un_served'] = $rotation_adz_pool['un_served'];
-						update_option( $roatations['rotation_id'], $roatation_stats );
+						adzworld_update_rotation_state( $rotation_id, $roatation_stats );
 
 					}//End of if else.
 					update_option( 'next_adz_pool', 'network' );
@@ -781,7 +769,7 @@ function adzworld_show_advertisement( $roatations, $ad_to_serve, $repeat_times )
 							array_shift( $un_serverd );
 							$roatation_stats['served'][]  = $ad_to_serve;
 							$roatation_stats['un_served'] = $un_serverd;
-							update_option( $roatations['rotation_id'], $roatation_stats );
+							adzworld_update_rotation_state( $rotation_id, $roatation_stats );
 
 						} else {
 							array_shift( $rotation_adz_pool['un_served'] );
@@ -790,7 +778,7 @@ function adzworld_show_advertisement( $roatations, $ad_to_serve, $repeat_times )
 								$rotation_adz_pool['un_served'] = array();
 							}
 							$roatation_stats['un_served'] = $rotation_adz_pool['un_served'];
-							update_option( $roatations['rotation_id'], $roatation_stats );
+							adzworld_update_rotation_state( $rotation_id, $roatation_stats );
 
 						}//End of if else.
 

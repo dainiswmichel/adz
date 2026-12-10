@@ -1074,6 +1074,249 @@
 	margin: 8px 16px 12px auto;
 }
 
+/*
+ * Audience messages.
+ *
+ * One panel, two states. Expanded puts the message on a surface lifted
+ * slightly off the card behind it. Collapsed leaves a slim bar in that same
+ * surface at 80% of its opacity, so the message stays present and quiet.
+ *
+ * Both surfaces are mixed from currentColor, which is the theme's own text
+ * colour, so the lift reads the same way on a dark theme as on a light one
+ * without the plugin naming a colour of its own. The literal values are the
+ * last-resort fallbacks for a browser that cannot parse color-mix().
+ *
+ * The controls restate margin, border, font and appearance because a theme
+ * that styles its own buttons would otherwise paint this one.
+ */
+.adzworld-audience-message {
+	--adzworld-audience-control-size: 1.5rem;
+	--adzworld-audience-bar-size: 1.5rem;
+	--adzworld-audience-accent: var(--adz-accent, currentColor);
+
+	/*
+	 * The quiet accents are percentages of the theme's own accent rather than
+	 * second and third colours, so a theme that changes its accent carries
+	 * every one of them with it.
+	 */
+	--adzworld-audience-accent-soft: rgba(128, 128, 128, 0.55);
+	--adzworld-audience-accent-faint: rgba(128, 128, 128, 0.16);
+	--adzworld-audience-text: inherit;
+	--adzworld-audience-surface: rgba(128, 128, 128, 0.1);
+	--adzworld-audience-surface-dim: rgba(128, 128, 128, 0.08);
+	--adzworld-audience-edge: rgba(128, 128, 128, 0.2);
+	--adzworld-audience-hover: rgba(128, 128, 128, 0.16);
+	position: relative;
+	container-type: inline-size;
+	margin-block: 0.5em;
+	overflow-wrap: anywhere;
+}
+
+@supports (color: color-mix(in oklab, currentColor 50%, transparent)) {
+	.adzworld-audience-message {
+		--adzworld-audience-surface: color-mix(in oklab, currentColor 8%, transparent);
+		--adzworld-audience-surface-dim: color-mix(in oklab, var(--adzworld-audience-surface) 80%, transparent);
+		--adzworld-audience-edge: color-mix(in oklab, currentColor 18%, transparent);
+		--adzworld-audience-hover: color-mix(in oklab, currentColor 14%, transparent);
+		--adzworld-audience-accent-soft: color-mix(in oklab, var(--adzworld-audience-accent) 55%, transparent);
+		--adzworld-audience-accent-faint: color-mix(in oklab, var(--adzworld-audience-accent) 16%, transparent);
+		--adzworld-audience-text: color-mix(in oklab, currentColor 78%, transparent);
+	}
+}
+
+.adzworld-audience-message__body {
+	position: relative;
+	padding: 0.7em 1em;
+	border: 1px solid var(--adzworld-audience-edge);
+	border-radius: var(--adz-radius, 10px);
+	background: var(--adzworld-audience-surface);
+	overflow: clip;
+}
+
+/*
+ * The accent edge fades down its own length. A message is an aside, so the
+ * mark that identifies it states itself at the top and lets go.
+ */
+.adzworld-audience-message__body::before {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-start: 0;
+	inline-size: 3px;
+	background: linear-gradient(
+		to bottom,
+		var(--adzworld-audience-accent-soft),
+		var(--adzworld-audience-accent-faint)
+	);
+	content: "";
+}
+
+.adzworld-audience-message__text {
+	color: var(--adzworld-audience-text);
+}
+
+.adzworld-audience-message__text > :first-child {
+	margin-block-start: 0;
+}
+
+.adzworld-audience-message__text > :last-child {
+	margin-block-end: 0;
+}
+
+.adzworld-audience-message__collapse,
+.adzworld-audience-message__expand {
+	position: absolute;
+	display: none;
+	box-sizing: border-box;
+	min-inline-size: 0;
+	min-block-size: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: var(--adzworld-audience-accent-soft);
+	font: inherit;
+	text-align: center;
+	cursor: pointer;
+	appearance: none;
+	-webkit-appearance: none;
+	transition: background-color 160ms ease, color 160ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.adzworld-audience-message__collapse,
+	.adzworld-audience-message__expand {
+		transition: none;
+	}
+}
+
+.adzworld-audience-message .adzworld-audience-message__expand:focus-visible {
+	outline: 2px solid var(--adzworld-audience-accent);
+	outline-offset: -2px;
+}
+
+/* Expanded: the message, with room kept at the end of the first line for the
+   dismiss control so text never runs under it. */
+[data-adzworld-audience-state="expanded"] .adzworld-audience-message__body {
+	padding-inline-end: calc(0.9em + var(--adzworld-audience-control-size));
+}
+
+[data-adzworld-audience-state="expanded"] .adzworld-audience-message__collapse {
+	display: grid;
+	place-items: center;
+	inset-block-start: 0.45rem;
+	inset-inline-end: 0.45rem;
+	inline-size: var(--adzworld-audience-control-size);
+	block-size: var(--adzworld-audience-control-size);
+
+	/*
+	 * The glyph in the markup is hidden and the cross is drawn below. A text
+	 * character sits on a baseline that moves with the theme's font, which is
+	 * what makes a typed cross look slightly off centre in a round control.
+	 */
+	font-size: 0;
+	line-height: 0;
+}
+
+.adzworld-audience-message__collapse::before,
+.adzworld-audience-message__collapse::after {
+	position: absolute;
+	inline-size: 0.5rem;
+	block-size: 1px;
+	border-radius: 1px;
+	background: currentColor;
+	content: "";
+}
+
+.adzworld-audience-message__collapse::before {
+	transform: rotate(45deg);
+}
+
+.adzworld-audience-message__collapse::after {
+	transform: rotate(-45deg);
+}
+
+.adzworld-audience-message__collapse:hover,
+.adzworld-audience-message__collapse:focus-visible {
+	color: var(--adzworld-audience-accent);
+}
+
+/* WordPress styles pointer focus too. Keep the cue on the cross itself. */
+.adzworld-audience-message .adzworld-audience-message__collapse:focus {
+	outline: none;
+	box-shadow: none;
+}
+
+.adzworld-audience-message__collapse:focus-visible::before,
+.adzworld-audience-message__collapse:focus-visible::after {
+	block-size: 2px;
+}
+
+@media (forced-colors: active) {
+	.adzworld-audience-message__collapse::before,
+	.adzworld-audience-message__collapse::after {
+		forced-color-adjust: none;
+		background: ButtonText;
+	}
+}
+
+/* Collapsed: a bar the height of a touch target, carrying the accent edge so
+   it reads as the same panel rather than a rule someone left behind. */
+[data-adzworld-audience-state="collapsed"] .adzworld-audience-message {
+	block-size: var(--adzworld-audience-bar-size);
+	min-block-size: var(--adzworld-audience-bar-size);
+	overflow: clip;
+}
+
+[data-adzworld-audience-state="collapsed"] .adzworld-audience-message__body {
+	position: absolute;
+	inset: 0;
+	padding: 0;
+	border-color: transparent;
+	border-inline-start-color: transparent;
+	border-radius: calc(var(--adz-radius, 10px) * 0.4);
+
+	/*
+	 * The accent edge keeps the collapsed bar recognisable as the same panel.
+	 * Its own corners stay square: a radius this close to the bar's height
+	 * would bend a 3px edge into a crescent rather than a straight mark.
+	 */
+	border-start-start-radius: 0;
+	border-end-start-radius: 0;
+	background: var(--adzworld-audience-surface-dim);
+}
+
+/* Collapsed, the edge is a short mark rather than a full fade. */
+[data-adzworld-audience-state="collapsed"] .adzworld-audience-message__body::before {
+	background: var(--adzworld-audience-accent-soft);
+}
+
+[data-adzworld-audience-state="collapsed"] .adzworld-audience-message__text {
+	visibility: hidden;
+}
+
+[data-adzworld-audience-state="collapsed"] .adzworld-audience-message__expand {
+	display: grid;
+	place-items: center;
+	inset: 0;
+	border-radius: inherit;
+}
+
+.adzworld-audience-message__expand:hover {
+	background: var(--adzworld-audience-hover);
+	color: var(--adzworld-audience-accent);
+}
+
+.adzworld-audience-message__expand::after {
+	inline-size: 0.45rem;
+	block-size: 0.45rem;
+	border-bottom: 2px solid;
+	border-right: 2px solid;
+	border-end-end-radius: 2px;
+	transform: translateY(-20%) rotate(45deg);
+	content: "";
+}
+
 .adzworld-results__source-image {
 	display: block;
 	width: auto;

@@ -5,7 +5,7 @@ Tags: advertising, consent, privacy, ads, ad management
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.3
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -13,7 +13,7 @@ Customize the adzExperience with mixed rotations, permission-based adz, and opti
 
 == Description ==
 
-= Customize the adzExperience =
+==== Customize the adzExperience ====
 
 WordPress admins can create their own adz, build rotations, and choose how those
 rotations appear on their websites. A rotation can combine local adz, the
@@ -34,11 +34,15 @@ request sent to that provider. Current providers and their data handling are
 listed under External services.
 
 Nothing is stored when someone only looks. Entering a category or refinement,
-or rating an adzad, starts a browser session. Its identifier contains the Michel
-Time Stamp of that first action plus five random characters. The session ends
-with the browser and starts fresh after no more than 24 hours. Signed-in audience
-members can choose to save their requests with their WordPress profile when the
-site allows it.
+or rating an adzad, starts an adz-world browser session. A first-party cookie
+contains a random token that identifies temporary state stored on this site for
+up to 24 hours. The session cookie expires when the browser session ends. The
+separate journey identifier contains the Michel Time Stamp of the first action
+plus five random characters. Signed-in audience members can choose to save
+their requests with their WordPress profile when the site allows it.
+
+Collapsing audience messages saves one display preference in local browser
+storage. Expanding them clears that preference.
 
 Visible, editable controls show the categories and refinements supplied by the
 audience member. Ratings from -100 to 100 add positive or negative weight;
@@ -73,9 +77,11 @@ The shortcode displays the named rotation; it does not silently add ads. The
 Dashboard links to Interactive Documentation, Connections, Affiliate programs, Rotation,
 Earnings, Templates, and Starter packs screens.
 
-adzAdmins may also register a shortcode from an advertising plugin already
-installed on the site. The installed plugin remains responsible for rendering
-its unit. adz-world does not create provider accounts, issue credentials, or
+adzAdmins may also connect an advertising plugin already installed on the
+site: they choose one of its registered shortcodes from a list and enter plain
+setting values such as an ad ID. adz-world builds the shortcode from those
+values; it does not accept typed code, markup or scripts. The installed plugin
+remains responsible for rendering its unit. adz-world does not create provider accounts, issue credentials, or
 reproduce a provider's inventory, targeting, auction, reporting, or payments.
 
 = Other display options =
@@ -224,8 +230,9 @@ https://dainis.net/donate/. It opens only when an adzAdmin clicks it; no
 background request is made and no tracking parameter is added.
 
 The optional adzworld_iframe shortcode connects the audience member's browser
-to a URL entered by an adzAdmin. That destination receives normal request
-information such as the IP address and browser headers. The shortcode has no
+to an HTTPS URL entered by an adzAdmin. The frame is sandboxed, so the framed
+page's JavaScript does not run, and no referrer is sent. That destination
+receives normal request information such as the IP address and browser headers. The shortcode has no
 default URL and renders nothing until a URL is supplied. The destination's own
 terms and privacy policy apply.
 
@@ -278,6 +285,18 @@ controlled by adzAdmins.
 
 == Changelog ==
 
+= 1.1.3 =
+* Legacy ad requests use the configured advertising network URL.
+* Validate publisher registration before requesting network ads.
+
+= 1.1.2 =
+* Updated the default visitor information text and removed the developer credit.
+  Information text saved by an adzAdmin is preserved.
+* Encoded query arguments in legacy network ad requests.
+* Replaced native PHP sessions with expiring WordPress storage for browser state.
+* Renamed the Templates tab to Display and added a second countdown ad layout.
+* Added formatted audience messages with an enable switch and Hub or adz placement.
+
 = 1.1.1 =
 * Rating bands now store a start and an end, and both are editable.
 * Added three slider themes. Default keeps the existing gradient. Tide is the
@@ -306,6 +325,12 @@ controlled by adzAdmins.
 
 
 == Upgrade Notice ==
+= 1.1.3 =
+Fixes the destination and publisher registration checks for legacy network ad requests.
+
+= 1.1.2 =
+Clarifies the default visitor information and fixes legacy network ad request encoding.
+
 = 1.1.1 =
 Adds editable rating-band ranges and two additional slider colour themes.
 
