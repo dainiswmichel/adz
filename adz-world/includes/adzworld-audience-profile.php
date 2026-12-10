@@ -47,11 +47,12 @@ function adzworld_save_audience_member( $user_id ) {
 	if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'edit_user', $user_id ) ) {
 		return;
 	}
-	$nonce = filter_input( INPUT_POST, 'adzworld_member_nonce' );
-	if ( ! is_string( $nonce ) || ! wp_verify_nonce( sanitize_text_field( $nonce ), 'adzworld_member_' . $user_id ) ) {
+	$nonce = isset( $_POST['adzworld_member_nonce'] ) && is_string( $_POST['adzworld_member_nonce'] )
+		? sanitize_text_field( wp_unslash( $_POST['adzworld_member_nonce'] ) ) : '';
+	if ( ! wp_verify_nonce( $nonce, 'adzworld_member_' . $user_id ) ) {
 		return;
 	}
-	if ( '1' === filter_input( INPUT_POST, 'adzworld_audience_member' ) ) {
+	if ( isset( $_POST['adzworld_audience_member'] ) && '1' === $_POST['adzworld_audience_member'] ) {
 		update_user_meta( $user_id, 'adzworld_audience_member', '1' );
 	} else {
 		delete_user_meta( $user_id, 'adzworld_audience_member' );
@@ -94,7 +95,7 @@ function adzworld_audience_member_profile( $user ) {
 				. esc_attr( $key ) . ']">' . esc_textarea( implode( "\n", $refinements ) ) . '</textarea></p>';
 		}
 	}
-	$status = filter_input( INPUT_GET, 'adzworld_feedback_status' );
+	$status = adzworld_query_key( 'adzworld_feedback_status' );
 	?>
 	<h2 id="adzworld-profile-feedback"><?php esc_html_e( 'Send feedback to the site admin', 'adz-world' ); ?></h2>
 	<?php if ( 'sent' === $status ) : ?>
@@ -135,10 +136,16 @@ function adzworld_audience_save_profile_refinements( $user_id ) {
 	if ( get_current_user_id() !== (int) $user_id || ! current_user_can( 'edit_user', $user_id ) || ! adzworld_audience_is_member() || ! adzworld_preference_uses_profile() ) {
 		return;
 	}
-	$nonce = filter_input( INPUT_POST, 'adzworld_profile_refine_nonce' );
-	$rows  = filter_input( INPUT_POST, 'adzworld_profile_refinements', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY );
-	if ( ! is_string( $nonce ) || ! wp_verify_nonce( sanitize_text_field( $nonce ), 'adzworld_profile_refine' ) || ! is_array( $rows ) ) {
+	$nonce = isset( $_POST['adzworld_profile_refine_nonce'] ) && is_string( $_POST['adzworld_profile_refine_nonce'] )
+		? sanitize_text_field( wp_unslash( $_POST['adzworld_profile_refine_nonce'] ) ) : '';
+	if ( ! wp_verify_nonce( $nonce, 'adzworld_profile_refine' ) || ! isset( $_POST['adzworld_profile_refinements'] ) || ! is_array( $_POST['adzworld_profile_refinements'] ) ) {
 		return;
+	}
+	$rows = array();
+	foreach ( map_deep( wp_unslash( $_POST['adzworld_profile_refinements'] ), 'sanitize_textarea_field' ) as $row_key => $row ) {
+		if ( is_string( $row_key ) && is_string( $row ) ) {
+			$rows[ sanitize_key( $row_key ) ] = $row;
+		}
 	}
 	$pref = adzworld_current_preference();
 	foreach ( $pref['categories'] as $category ) {
@@ -155,7 +162,7 @@ function adzworld_audience_save_profile_refinements( $user_id ) {
 				}
 			)
 		);
-		foreach ( preg_split( '/\R/', sanitize_textarea_field( $rows[ $key ] ) ) as $line ) {
+		foreach ( preg_split( '/\R/', $rows[ $key ] ) as $line ) {
 			$line = trim( $line );
 			if ( '' !== $line ) {
 				$pref['category_refinements'][] = adzworld_pair_join( $category, $line );
@@ -176,8 +183,9 @@ function adzworld_send_audience_profile_feedback() {
 		wp_die( esc_html__( 'Member access is required.', 'adz-world' ), '', array( 'response' => 403 ) );
 	}
 	check_admin_referer( 'adzworld_send_profile_feedback', 'adzworld_feedback_nonce' );
-	$raw  = filter_input( INPUT_POST, 'adzworld_profile_feedback' );
-	$text = is_string( $raw ) && mb_strlen( $raw ) <= 4000 ? sanitize_textarea_field( $raw ) : '';
+	$text = isset( $_POST['adzworld_profile_feedback'] ) && is_string( $_POST['adzworld_profile_feedback'] )
+		? sanitize_textarea_field( wp_unslash( $_POST['adzworld_profile_feedback'] ) ) : '';
+	$text = mb_strlen( $text ) <= 4000 ? $text : '';
 	$sent = '' !== $text && wp_mail( get_option( 'admin_email' ), __( 'Adz-world Member feedback', 'adz-world' ), $text );
 	wp_safe_redirect( add_query_arg( 'adzworld_feedback_status', $sent ? 'sent' : 'failed', get_edit_profile_url() ) . '#adzworld-profile-feedback' );
 	exit;

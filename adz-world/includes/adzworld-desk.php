@@ -70,14 +70,12 @@ function adzworld_desk_submenu_slugs() {
  * @return string
  */
 function adzworld_desk_tab() {
-	$requested = filter_input( INPUT_GET, 'tab', FILTER_UNSAFE_RAW );
-	$requested = is_string( $requested ) ? sanitize_key( $requested ) : '';
+	$requested = adzworld_query_key( 'tab' );
 	if ( isset( adzworld_desk_tabs()[ $requested ] ) ) {
 		return $requested;
 	}
 
-	$page = filter_input( INPUT_GET, 'page', FILTER_UNSAFE_RAW );
-	$page = is_string( $page ) ? sanitize_key( $page ) : '';
+	$page = adzworld_query_key( 'page' );
 	$tab  = array_search( $page, adzworld_desk_submenu_slugs(), true );
 
 	return is_string( $tab ) ? $tab : 'dashboard';
@@ -95,8 +93,7 @@ function adzworld_desk_menu() {
 		'manage_options',
 		'adzworld',
 		'adzworld_desk_page',
-		'dashicons-welcome-view-site',
-		5
+		'dashicons-welcome-view-site'
 	);
 	foreach ( adzworld_desk_tabs() as $tab => $label ) {
 		add_submenu_page(
@@ -154,8 +151,7 @@ add_filter( 'submenu_file', 'adzworld_desk_submenu_file', 10, 2 );
  * @return void
  */
 function adzworld_desk_assets() {
-	$page = filter_input( INPUT_GET, 'page', FILTER_UNSAFE_RAW );
-	$page = is_string( $page ) ? sanitize_key( $page ) : '';
+	$page = adzworld_query_key( 'page' );
 	if ( 'adz-template-setting' !== $page && ! in_array( $page, adzworld_desk_submenu_slugs(), true ) ) {
 		return;
 	}

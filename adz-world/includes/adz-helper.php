@@ -331,18 +331,103 @@ function adzworld_local_ad_response( $post_id ) {
 function adzworld_ad_allowed_html() {
 	$allowed           = wp_kses_allowed_html( 'post' );
 	$allowed['iframe'] = array(
-		'src'    => true,
-		'height' => true,
-		'width'  => true,
-		'title'  => true,
+		'src'            => true,
+		'height'         => true,
+		'width'          => true,
+		'title'          => true,
+		'sandbox'        => true,
+		'loading'        => true,
+		'referrerpolicy' => true,
 	);
 	return $allowed;
 }
 
 /**
+ * Read a key-like query argument, such as a screen tab, for display only.
+ *
+ * The value selects what is shown and changes nothing, so no nonce applies. It
+ * is sanitized by the input filter and then reduced to a WordPress key.
+ *
+ * @param string $name Query argument name.
+ * @return string Sanitized key, or an empty string when absent.
+ */
+function adzworld_query_key( $name ) {
+	$value = filter_input( INPUT_GET, $name, FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+	return is_string( $value ) ? sanitize_key( $value ) : '';
+}
+
+/**
+ * Read a file-name query argument, such as a layout choice, for display only.
+ *
+ * @param string $name Query argument name.
+ * @return string Sanitized file name, or an empty string when absent.
+ */
+function adzworld_query_file_name( $name ) {
+	$value = filter_input( INPUT_GET, $name, FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+	return is_string( $value ) ? sanitize_file_name( $value ) : '';
+}
+
+/**
+ * Whether a settings form's submit button was posted.
+ *
+ * Only presence is read. The save routine that runs next verifies the nonce
+ * and capability and sanitizes every field it uses.
+ *
+ * @param string $name Submit field name.
+ * @return bool Whether the field was posted.
+ */
+function adzworld_form_submitted( $name ) {
+	return null !== filter_input( INPUT_POST, $name, FILTER_SANITIZE_FULL_SPECIAL_CHARS );
+}
+
+/**
+ * Sandbox applied to every advertising iframe.
+ *
+ * Scripts, forms, plugins and same-origin access stay disabled, so the framed
+ * page cannot run JavaScript in the visitor's browser. A link inside the frame
+ * may still open in a new tab.
+ *
+ * @return string Space-separated sandbox tokens.
+ */
+function adzworld_iframe_sandbox() {
+	return 'allow-popups allow-popups-to-escape-sandbox';
+}
+
+/**
+ * Give every iframe in advertising markup the fixed sandbox.
+ *
+ * Any sandbox value already present in the markup is replaced, so an ad cannot
+ * grant itself scripts or same-origin access. A source that is not HTTPS is
+ * removed.
+ *
+ * @param string $html Sanitized advertising markup.
+ * @return string Markup whose iframes are sandboxed.
+ */
+function adzworld_sandbox_iframes( $html ) {
+	$html = (string) $html;
+	if ( false === stripos( $html, '<iframe' ) ) {
+		return $html;
+	}
+	$tags = new WP_HTML_Tag_Processor( $html );
+	while ( $tags->next_tag( 'iframe' ) ) {
+		$src = $tags->get_attribute( 'src' );
+		$src = is_string( $src ) ? esc_url_raw( $src, array( 'https' ) ) : '';
+		if ( '' === $src ) {
+			$tags->remove_attribute( 'src' );
+		} else {
+			$tags->set_attribute( 'src', $src );
+		}
+		$tags->set_attribute( 'sandbox', adzworld_iframe_sandbox() );
+		$tags->set_attribute( 'referrerpolicy', 'no-referrer' );
+	}
+	return $tags->get_updated_html();
+}
+
+/**
  * Render only the plugin's iframe shortcode within sanitized ad content.
  *
- * An advertising service must not be able to execute arbitrary site shortcodes.
+ * An advertising service must not be able to execute arbitrary site shortcodes,
+ * and every iframe it supplies is sandboxed.
  *
  * @param string $content Advertising markup.
  * @return string Safe ad markup.
@@ -350,7 +435,7 @@ function adzworld_ad_allowed_html() {
 function adzworld_ad_content( $content ) {
 	$content = wp_kses( $content, adzworld_ad_allowed_html() );
 	$content = preg_replace_callback( '/' . get_shortcode_regex( array( 'adzworld_iframe' ) ) . '/', 'do_shortcode_tag', $content );
-	return wp_kses( $content, adzworld_ad_allowed_html() );
+	return adzworld_sandbox_iframes( wp_kses( $content, adzworld_ad_allowed_html() ) );
 }
 
 /**

@@ -14,6 +14,129 @@ if ( ! defined( 'ADZWORLD_ROTATION_MAX_SLOTS' ) ) {
 	define( 'ADZWORLD_ROTATION_MAX_SLOTS', 200 );
 }
 
+// Most attribute rows accepted for one provider source.
+if ( ! defined( 'ADZWORLD_PROVIDER_ATTRIBUTE_MAX' ) ) {
+	define( 'ADZWORLD_PROVIDER_ATTRIBUTE_MAX', 6 );
+}
+
+/**
+ * Shortcode tags another installed plugin has registered for provider sources.
+ *
+ * WordPress media tags and this plugin's own tags are excluded, so a source can
+ * only select an existing third-party provider's shortcode.
+ *
+ * @return string[] Sorted shortcode tags.
+ */
+function adzworld_provider_shortcode_tags() {
+	global $shortcode_tags;
+	$excluded = array( 'audio', 'caption', 'embed', 'gallery', 'playlist', 'video', 'wp_caption' );
+	$tags     = array();
+	foreach ( array_keys( is_array( $shortcode_tags ) ? $shortcode_tags : array() ) as $tag ) {
+		if ( is_string( $tag ) && preg_match( '/^[a-zA-Z][a-zA-Z0-9_-]{0,49}$/D', $tag )
+			&& ! in_array( strtolower( $tag ), $excluded, true )
+			&& 0 !== stripos( $tag, 'adzworld' ) && 0 !== strpos( $tag, 'adz_' ) ) {
+			$tags[] = $tag;
+		}
+	}
+	sort( $tags );
+	return $tags;
+}
+
+/**
+ * Build a provider shortcode from a selected tag and plain attribute values.
+ *
+ * The shortcode is generated here; the administrator never types shortcode or
+ * markup. Values are plain text and cannot contain brackets, quotes or angle
+ * brackets, so they cannot close the shortcode or add another one.
+ *
+ * @param mixed $tag        Selected registered shortcode tag.
+ * @param mixed $attributes Attribute names mapped to plain values.
+ * @return string|WP_Error Generated shortcode, or the validation error.
+ */
+function adzworld_build_provider_shortcode( $tag, $attributes ) {
+	if ( ! is_string( $tag ) || ! in_array( $tag, adzworld_provider_shortcode_tags(), true ) ) {
+		return new WP_Error( 'adzworld_source_tag', __( 'Choose a shortcode registered by another installed advertising plugin.', 'adz-world' ) );
+	}
+	if ( ! is_array( $attributes ) || count( $attributes ) > ADZWORLD_PROVIDER_ATTRIBUTE_MAX ) {
+		return new WP_Error( 'adzworld_source_attributes', __( 'Too many shortcode settings were supplied.', 'adz-world' ) );
+	}
+	$parts = array( $tag );
+	foreach ( $attributes as $name => $value ) {
+		if ( ! is_string( $name ) || ! preg_match( '/^[a-z][a-z0-9_-]{0,39}$/D', $name ) ) {
+			return new WP_Error( 'adzworld_source_attribute_name', __( 'Setting names may contain only lowercase letters, numbers, underscores or hyphens.', 'adz-world' ) );
+		}
+		if ( ! is_scalar( $value ) || strlen( (string) $value ) > 200 || preg_match( '/[\[\]"\'<>\x00-\x1f\x7f]/', (string) $value ) ) {
+			return new WP_Error( 'adzworld_source_attribute_value', __( 'Setting values must be plain text without brackets, quotes or angle brackets.', 'adz-world' ) );
+		}
+		$parts[] = $name . '="' . (string) $value . '"';
+	}
+	return '[' . implode( ' ', $parts ) . ']';
+}
+
+/**
+ * Split a stored shortcode into its tag and named attributes.
+ *
+ * Used for sources saved by earlier versions and for the developer API. The
+ * result is rebuilt by adzworld_build_provider_shortcode(), so anything that
+ * builder would refuse is refused here too.
+ *
+ * @param mixed $shortcode Stored shortcode.
+ * @return array{tag:string,attributes:array<string,string>}|WP_Error Parsed parts.
+ */
+function adzworld_parse_provider_shortcode( $shortcode ) {
+	$invalid = new WP_Error( 'adzworld_invalid_source', __( 'A rotation source requires a registered provider shortcode and a label.', 'adz-world' ) );
+	if ( ! is_string( $shortcode ) || strlen( $shortcode ) > 2000
+		|| ! preg_match( '/^\[([a-zA-Z][a-zA-Z0-9_-]*)(\s[^\[\]]*)?\]$/D', $shortcode, $match ) ) {
+		return $invalid;
+	}
+	$attributes = isset( $match[2] ) ? shortcode_parse_atts( trim( $match[2] ) ) : array();
+	$attributes = is_array( $attributes ) ? $attributes : array();
+	foreach ( array_keys( $attributes ) as $name ) {
+		if ( ! is_string( $name ) ) {
+			return $invalid;
+		}
+	}
+	return array(
+		'tag'        => $match[1],
+		'attributes' => $attributes,
+	);
+}
+
+/**
+ * Validate one stored source and return it with its generated shortcode.
+ *
+ * @param mixed $source Stored source.
+ * @return array|false Normalized source, or false when it is not usable.
+ */
+function adzworld_normalize_provider_source( $source ) {
+	if ( ! is_array( $source ) || ! isset( $source['label'] ) || ! is_string( $source['label'] ) || '' === trim( $source['label'] ) ) {
+		return false;
+	}
+	if ( isset( $source['tag'], $source['attributes'] ) ) {
+		$parts = array(
+			'tag'        => $source['tag'],
+			'attributes' => $source['attributes'],
+		);
+	} elseif ( isset( $source['shortcode'] ) ) {
+		$parts = adzworld_parse_provider_shortcode( $source['shortcode'] );
+	} else {
+		return false;
+	}
+	if ( is_wp_error( $parts ) ) {
+		return false;
+	}
+	$shortcode = adzworld_build_provider_shortcode( $parts['tag'], $parts['attributes'] );
+	if ( is_wp_error( $shortcode ) ) {
+		return false;
+	}
+	return array(
+		'label'      => sanitize_text_field( $source['label'] ),
+		'tag'        => $parts['tag'],
+		'attributes' => $parts['attributes'],
+		'shortcode'  => $shortcode,
+	);
+}
+
 /**
  * Register a publisher's existing shortcode as a rotation source.
  *
@@ -26,10 +149,13 @@ if ( ! defined( 'ADZWORLD_ROTATION_MAX_SLOTS' ) ) {
  * @return true|WP_Error Whether the source was registered.
  */
 function adzworld_register_rotation_source( $key, $shortcode, $label ) {
-	if ( ! is_string( $key ) || ! preg_match( '/^[a-z][a-z0-9_-]{0,49}$/D', $key )
-		|| ! is_string( $shortcode ) || ! is_string( $label ) || '' === trim( $label )
-		|| ! preg_match( '/^\[([a-zA-Z][a-zA-Z0-9_-]*)\b[^\]]*\]$/D', $shortcode, $match )
-		|| ! shortcode_exists( $match[1] ) || 'adz_rotation' === $match[1] ) {
+	$source = adzworld_normalize_provider_source(
+		array(
+			'label'     => $label,
+			'shortcode' => $shortcode,
+		)
+	);
+	if ( ! is_string( $key ) || ! preg_match( '/^[a-z][a-z0-9_-]{0,49}$/D', $key ) || ! $source ) {
 		return new WP_Error( 'adzworld_invalid_source', __( 'A rotation source requires a registered provider shortcode and a label.', 'adz-world' ) );
 	}
 
@@ -38,10 +164,7 @@ function adzworld_register_rotation_source( $key, $shortcode, $label ) {
 		return new WP_Error( 'adzworld_duplicate_source', __( 'That rotation source is already registered.', 'adz-world' ) );
 	}
 
-	$sources[ $key ]                      = array(
-		'shortcode' => $shortcode,
-		'label'     => sanitize_text_field( $label ),
-	);
+	$sources[ $key ]                      = $source;
 	$GLOBALS['adzworld_rotation_sources'] = $sources;
 
 	return true;
@@ -50,21 +173,25 @@ function adzworld_register_rotation_source( $key, $shortcode, $label ) {
 /**
  * Retrieve source registrations for this request.
  *
+ * Saved sources are rebuilt from their tag and plain attribute values on every
+ * read, so a stored value that does not pass validation is never executed.
+ *
  * @return array Registered provider sources.
  */
 function adzworld_rotation_sources() {
-	$saved = get_option( 'adzworld_rotation_sources', array() );
-	$saved = is_array( $saved ) ? $saved : array();
+	$saved   = get_option( 'adzworld_rotation_sources', array() );
+	$saved   = is_array( $saved ) ? $saved : array();
+	$checked = array();
 	foreach ( $saved as $key => $source ) {
-		if ( ! is_string( $key ) || ! is_array( $source ) || ! isset( $source['shortcode'], $source['label'] )
-			|| ! is_string( $source['shortcode'] ) || ! is_string( $source['label'] ) ) {
-			unset( $saved[ $key ] );
+		$source = is_string( $key ) ? adzworld_normalize_provider_source( $source ) : false;
+		if ( $source ) {
+			$checked[ $key ] = $source;
 		}
 	}
 	$registered = isset( $GLOBALS['adzworld_rotation_sources'] ) && is_array( $GLOBALS['adzworld_rotation_sources'] )
 		? $GLOBALS['adzworld_rotation_sources'] : array();
 	$networks   = function_exists( 'adzworld_network_rotation_sources' ) ? adzworld_network_rotation_sources() : array();
-	return array_merge( $saved, $registered, $networks );
+	return array_merge( $checked, $registered, $networks );
 }
 
 /**
@@ -89,8 +216,8 @@ function adzworld_rotation_admin_menu() {
  * @return true|WP_Error Whether the requested change succeeded.
  */
 function adzworld_save_rotation_source() {
-	if ( ! current_user_can( 'manage_options' ) || ! current_user_can( 'unfiltered_html' ) ) {
-		return new WP_Error( 'adzworld_source_forbidden', __( 'Managing executable advertising shortcodes requires administrator and unfiltered HTML permissions.', 'adz-world' ) );
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return new WP_Error( 'adzworld_source_forbidden', __( 'Managing advertising sources requires administrator permission.', 'adz-world' ) );
 	}
 	$nonce = isset( $_POST['adzworld_source_nonce'] ) && is_string( $_POST['adzworld_source_nonce'] )
 		? sanitize_text_field( wp_unslash( $_POST['adzworld_source_nonce'] ) ) : '';
@@ -107,15 +234,34 @@ function adzworld_save_rotation_source() {
 	if ( isset( $_POST['remove_source'] ) && 'yes' === $_POST['remove_source'] ) {
 		unset( $saved[ $key ] );
 	} else {
-		$code  = isset( $_POST['source_shortcode'] ) && is_string( $_POST['source_shortcode'] ) ? sanitize_textarea_field( wp_unslash( $_POST['source_shortcode'] ) ) : '';
 		$label = isset( $_POST['source_label'] ) && is_string( $_POST['source_label'] ) ? sanitize_text_field( wp_unslash( $_POST['source_label'] ) ) : '';
-		if ( strlen( $code ) > 2000 || '' === $label || ! preg_match( '/^\[([a-zA-Z][a-zA-Z0-9_-]*)\b[^\]]*\]$/D', $code, $match )
-			|| ! shortcode_exists( $match[1] ) || 'adz_rotation' === $match[1] ) {
-			return new WP_Error( 'adzworld_source_shortcode', __( 'A label and an existing provider shortcode are required. A rotation cannot include itself.', 'adz-world' ) );
+		$tag   = isset( $_POST['source_tag'] ) && is_string( $_POST['source_tag'] ) ? sanitize_text_field( wp_unslash( $_POST['source_tag'] ) ) : '';
+		$names = isset( $_POST['source_attribute_name'] ) && is_array( $_POST['source_attribute_name'] )
+			? array_values( map_deep( wp_unslash( $_POST['source_attribute_name'] ), 'sanitize_key' ) ) : array();
+		$texts = isset( $_POST['source_attribute_value'] ) && is_array( $_POST['source_attribute_value'] )
+			? array_values( map_deep( wp_unslash( $_POST['source_attribute_value'] ), 'sanitize_text_field' ) ) : array();
+		if ( '' === $label ) {
+			return new WP_Error( 'adzworld_source_label', __( 'A display label is required.', 'adz-world' ) );
+		}
+		if ( count( $names ) > ADZWORLD_PROVIDER_ATTRIBUTE_MAX ) {
+			return new WP_Error( 'adzworld_source_attributes', __( 'Too many shortcode settings were supplied.', 'adz-world' ) );
+		}
+		$attributes = array();
+		foreach ( $names as $index => $name ) {
+			$value = isset( $texts[ $index ] ) && is_string( $texts[ $index ] ) ? $texts[ $index ] : '';
+			if ( ! is_string( $name ) || '' === $name ) {
+				continue;
+			}
+			$attributes[ $name ] = $value;
+		}
+		$shortcode = adzworld_build_provider_shortcode( $tag, $attributes );
+		if ( is_wp_error( $shortcode ) ) {
+			return $shortcode;
 		}
 		$saved[ $key ] = array(
-			'label'     => $label,
-			'shortcode' => $code,
+			'label'      => $label,
+			'tag'        => $tag,
+			'attributes' => $attributes,
 		);
 	}
 	if ( get_option( 'adzworld_rotation_sources', array() ) !== $saved && ! update_option( 'adzworld_rotation_sources', $saved, false ) ) {
@@ -654,8 +800,7 @@ function adzworld_rotation_admin_page() {
 		wp_die( esc_html__( 'Administrator permission is required.', 'adz-world' ), '', array( 'response' => 403 ) );
 	}
 	$rotations = adzworld_named_rotations();
-	$requested = filter_input( INPUT_GET, 'rotation', FILTER_UNSAFE_RAW );
-	$requested = is_string( $requested ) ? sanitize_key( $requested ) : '';
+	$requested = adzworld_query_key( 'rotation' );
 	if ( 'new' === $requested ) {
 		$key      = '';
 		$rotation = array(
@@ -840,7 +985,7 @@ function adzworld_parse_rotation( $specification ) {
 				return new WP_Error( 'adzworld_rotation_ad', __( 'A selected ad is not publicly available.', 'adz-world' ) );
 			}
 		} elseif ( 'source' === $type ) {
-			$known       = is_string( $value ) && isset( $sources[ $value ] )
+			$known       = is_string( $value ) && isset( $sources[ $value ]['shortcode'] ) && is_string( $sources[ $value ]['shortcode'] )
 				&& preg_match( '/^\[([a-zA-Z][a-zA-Z0-9_-]*)\b[^\]]*\]$/D', $sources[ $value ]['shortcode'], $match )
 				&& shortcode_exists( $match[1] ) && 'adz_rotation' !== $match[1];
 			$placeholder = ! $known && is_string( $value ) && preg_match( '/^[a-z][a-z0-9_-]{0,49}$/D', $value )

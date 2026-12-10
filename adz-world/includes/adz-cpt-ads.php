@@ -71,7 +71,6 @@ function adzworld_ad_post_type_pub() {
 		'public'              => true,
 		'show_ui'             => true,
 		'show_in_menu'        => 'adzworld',
-		'menu_position'       => 5,
 		'show_in_admin_bar'   => true,
 		'show_in_nav_menus'   => true,
 		'can_export'          => true,
@@ -432,8 +431,7 @@ function adzworld_save_notice_settings() {
  */
 function adzworld_notice_setting() {
 	$result = null;
-	$submit = filter_input( INPUT_POST, 'adzworld_notice_submit', FILTER_UNSAFE_RAW );
-	if ( null !== $submit ) {
+	if ( adzworld_form_submitted( 'adzworld_notice_submit' ) ) {
 		$result = adzworld_save_notice_settings();
 	}
 
@@ -501,7 +499,8 @@ function adzworld_save_template_settings() {
  * @return void
  */
 function adzworld_display_section( $title, $submit, $open = false ) {
-	$expanded = null !== filter_input( INPUT_POST, $submit ) || ( $open && 'GET' === filter_input( INPUT_SERVER, 'REQUEST_METHOD' ) );
+	$method   = isset( $_SERVER['REQUEST_METHOD'] ) && is_string( $_SERVER['REQUEST_METHOD'] ) ? sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
+	$expanded = adzworld_form_submitted( $submit ) || ( $open && 'get' === $method );
 	echo '<details class="adzworld-display-section"' . ( $expanded ? ' open' : '' ) . '><summary><h2>'
 		. esc_html( $title ) . '</h2></summary><div class="adzworld-display-section__content">';
 }
@@ -513,7 +512,7 @@ function adzworld_template_setting() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		wp_die( esc_html__( 'Administrator permission is required.', 'adz-world' ), '', array( 'response' => 403 ) );
 	}
-	$choosing_layout = null !== filter_input( INPUT_GET, 'countdown_layout' );
+	$choosing_layout = '' !== adzworld_query_file_name( 'countdown_layout' );
 	echo '<div class="wrap adzworld-display">';
 	adzworld_display_section( __( 'Audience messages', 'adz-world' ), 'adzworld_audience_submit', ! $choosing_layout );
 	adzworld_audience_message_editor();
@@ -539,13 +538,11 @@ function adzworld_template_setting() {
  */
 function adzworld_countdown_layout_settings() {
 	$layouts = adzworld_countdown_layouts();
-	$query   = filter_input( INPUT_GET, 'countdown_layout' );
-	$choice  = is_string( $query ) ? sanitize_file_name( $query ) : '';
-	if ( null !== filter_input( INPUT_POST, 'adz_template' ) ) {
+	$choice  = adzworld_query_file_name( 'countdown_layout' );
+	if ( isset( $_POST['adz_template'] ) ) {
 		check_admin_referer( 'adzworld_template_save', 'adzworld_template_nonce' );
 		$result = adzworld_save_template_settings();
-		$posted = filter_input( INPUT_POST, 'adz_template' );
-		$choice = is_string( $posted ) ? adzworld_template_current_name( sanitize_file_name( $posted ) ) : '';
+		$choice = is_string( $_POST['adz_template'] ) ? adzworld_template_current_name( sanitize_file_name( wp_unslash( $_POST['adz_template'] ) ) ) : '';
 		echo '<div class="notice ' . esc_attr( is_wp_error( $result ) ? 'notice-error' : 'notice-success' ) . '"><p>'
 			. esc_html( is_wp_error( $result ) ? $result->get_error_message() : __( 'Countdown ad text saved.', 'adz-world' ) ) . '</p></div>';
 	}

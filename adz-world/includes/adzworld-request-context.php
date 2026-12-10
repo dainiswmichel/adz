@@ -8,6 +8,15 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
+ * Fields that make up a signed advertising request.
+ *
+ * @return string[] Field names.
+ */
+function adzworld_ad_request_keys() {
+	return array( 'target_type', 'target', 'ad_visibility_interval', 'repeat_times', 'ad_to_serve', 'rotations_id', 'sequence', 'display_type', 'adz_template', 'close_adz' );
+}
+
+/**
  * Build the nonce action for a complete advertising request.
  *
  * @param array $fields Advertising fields, not arbitrary request keys.
@@ -15,7 +24,7 @@ defined( 'ABSPATH' ) || exit;
  */
 function adzworld_ad_request_action( $fields ) {
 	$canonical = array();
-	foreach ( array( 'target_type', 'target', 'ad_visibility_interval', 'repeat_times', 'ad_to_serve', 'rotations_id', 'sequence', 'display_type', 'adz_template', 'close_adz' ) as $key ) {
+	foreach ( adzworld_ad_request_keys() as $key ) {
 		$value = isset( $fields[ $key ] ) ? $fields[ $key ] : '';
 		if ( ! is_string( $value ) && ! is_int( $value ) ) {
 			return new WP_Error( 'adzworld_request_type', __( 'An advertising request field has an invalid type.', 'adz-world' ) );
@@ -23,7 +32,7 @@ function adzworld_ad_request_action( $fields ) {
 		if ( strlen( (string) $value ) > 8192 ) {
 			return new WP_Error( 'adzworld_request_size', __( 'An advertising request field exceeds its size limit.', 'adz-world' ) );
 		}
-		$canonical[ $key ] = (string) $value;
+		$canonical[ $key ] = sanitize_text_field( (string) $value );
 	}
 	return 'adzworld_context_' . hash( 'sha256', wp_json_encode( $canonical ) );
 }
@@ -70,11 +79,11 @@ function adzworld_ad_request_token( $target_type, $target, $interval, $repeat, $
  * This does not turn a public nonce into administrator permission. It limits
  * public operations to the configuration the server actually supplied.
  *
- * @param array $fields Unslashed request fields.
+ * @param array $fields Unslashed, sanitized request fields.
  * @return bool Whether the configuration signature is valid.
  */
 function adzworld_verify_ad_context( $fields ) {
 	$action = adzworld_ad_request_action( $fields );
-	return ! is_wp_error( $action ) && isset( $fields['adzworld_context'] ) && is_string( $fields['adzworld_context'] )
-		&& false !== wp_verify_nonce( $fields['adzworld_context'], $action );
+	$nonce  = isset( $fields['adzworld_context'] ) && is_string( $fields['adzworld_context'] ) ? sanitize_key( $fields['adzworld_context'] ) : '';
+	return ! is_wp_error( $action ) && '' !== $nonce && false !== wp_verify_nonce( $nonce, $action );
 }

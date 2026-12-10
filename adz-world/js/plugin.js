@@ -23,7 +23,7 @@ jQuery( document ).ready(
 					return;
 				}
 
-				if ( [ 'http:', 'https:' ].indexOf( parsedUrl.protocol ) === -1 || typeof window.send_to_editor !== 'function' ) {
+				if ( parsedUrl.protocol !== 'https:' || typeof window.send_to_editor !== 'function' ) {
 					window.alert( adzworldAdmin.iframeInvalid );
 					return;
 				}

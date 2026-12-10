@@ -36,17 +36,22 @@ function adzworld_iframe_shortcode( $atts ) {
 	 */
 	$width = trim( (string) $attributes['width'] );
 	$width = preg_match( '/^[0-9]+%?$/', $width ) ? $width : '100%';
-	$url   = esc_url_raw( (string) $attributes['adz_url'], array( 'http', 'https' ) );
-	if ( ! $url || ! in_array( wp_parse_url( $url, PHP_URL_SCHEME ), array( 'http', 'https' ), true ) ) {
+	$url   = esc_url_raw( (string) $attributes['adz_url'], array( 'https' ) );
+	if ( ! $url || 'https' !== wp_parse_url( $url, PHP_URL_SCHEME ) ) {
 		return '';
 	}
 
+	/*
+	 * The framed page is chosen by whoever wrote the shortcode, so it is
+	 * sandboxed: its JavaScript does not run in the visitor's browser.
+	 */
 	return sprintf(
-		'<iframe src="%s" height="%d" width="%s" title="%s" loading="lazy"></iframe>',
-		esc_url( $url ),
+		'<iframe src="%s" height="%d" width="%s" title="%s" loading="lazy" sandbox="%s" referrerpolicy="no-referrer"></iframe>',
+		esc_url( $url, array( 'https' ) ),
 		absint( $attributes['height'] ),
 		esc_attr( $width ),
-		esc_attr( $attributes['title'] )
+		esc_attr( $attributes['title'] ),
+		esc_attr( adzworld_iframe_sandbox() )
 	);
 }
 

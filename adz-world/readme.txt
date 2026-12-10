@@ -13,7 +13,7 @@ Customize the adzExperience with mixed rotations, permission-based adz, and opti
 
 == Description ==
 
-= Customize the adzExperience =
+==== Customize the adzExperience ====
 
 WordPress admins can create their own adz, build rotations, and choose how those
 rotations appear on their websites. A rotation can combine local adz, the
@@ -77,9 +77,11 @@ The shortcode displays the named rotation; it does not silently add ads. The
 Dashboard links to Interactive Documentation, Connections, Affiliate programs, Rotation,
 Earnings, Templates, and Starter packs screens.
 
-adzAdmins may also register a shortcode from an advertising plugin already
-installed on the site. The installed plugin remains responsible for rendering
-its unit. adz-world does not create provider accounts, issue credentials, or
+adzAdmins may also connect an advertising plugin already installed on the
+site: they choose one of its registered shortcodes from a list and enter plain
+setting values such as an ad ID. adz-world builds the shortcode from those
+values; it does not accept typed code, markup or scripts. The installed plugin
+remains responsible for rendering its unit. adz-world does not create provider accounts, issue credentials, or
 reproduce a provider's inventory, targeting, auction, reporting, or payments.
 
 = Other display options =
@@ -228,8 +230,9 @@ https://dainis.net/donate/. It opens only when an adzAdmin clicks it; no
 background request is made and no tracking parameter is added.
 
 The optional adzworld_iframe shortcode connects the audience member's browser
-to a URL entered by an adzAdmin. That destination receives normal request
-information such as the IP address and browser headers. The shortcode has no
+to an HTTPS URL entered by an adzAdmin. The frame is sandboxed, so the framed
+page's JavaScript does not run, and no referrer is sent. That destination
+receives normal request information such as the IP address and browser headers. The shortcode has no
 default URL and renders nothing until a URL is supplied. The destination's own
 terms and privacy policy apply.
 

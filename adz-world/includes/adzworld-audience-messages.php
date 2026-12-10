@@ -88,6 +88,37 @@ function adzworld_audience_message_settings() {
 }
 
 /**
+ * Sanitize posted audience message rows.
+ *
+ * Message text keeps only the formatting allowed in audience messages, and the
+ * placement is reduced to a key; both are validated again by the caller.
+ *
+ * @param mixed $posted Unslashed rows keyed by audience.
+ * @return array<string,array<int,array{text:string,placement:string,enabled:bool}>> Sanitized rows.
+ */
+function adzworld_audience_posted_rows( $posted ) {
+	$rows = array();
+	foreach ( is_array( $posted ) ? $posted : array() as $audience => $list ) {
+		if ( ! is_string( $audience ) || ! is_array( $list ) ) {
+			continue;
+		}
+		$audience          = sanitize_key( $audience );
+		$rows[ $audience ] = array();
+		foreach ( $list as $row ) {
+			if ( ! is_array( $row ) || ! isset( $row['text'], $row['placement'] ) || ! is_string( $row['text'] ) || ! is_string( $row['placement'] ) ) {
+				continue;
+			}
+			$rows[ $audience ][] = array(
+				'text'      => wp_kses( trim( $row['text'] ), adzworld_audience_message_html() ),
+				'placement' => sanitize_key( $row['placement'] ),
+				'enabled'   => isset( $row['enabled'] ) && '1' === $row['enabled'],
+			);
+		}
+	}
+	return $rows;
+}
+
+/**
  * Save the Display tab's audience-message form.
  *
  * @return true|WP_Error
@@ -98,8 +129,10 @@ function adzworld_save_audience_messages() {
 	}
 	check_admin_referer( 'adzworld_audience_save', 'adzworld_audience_nonce' );
 
-	$order = filter_input( INPUT_POST, 'adzworld_audience_order', FILTER_UNSAFE_RAW );
-	$rows  = filter_input( INPUT_POST, 'adzworld_audience_rows', FILTER_UNSAFE_RAW, FILTER_REQUIRE_ARRAY );
+	$order = isset( $_POST['adzworld_audience_order'] ) && is_string( $_POST['adzworld_audience_order'] )
+		? sanitize_key( wp_unslash( $_POST['adzworld_audience_order'] ) ) : '';
+	$rows  = isset( $_POST['adzworld_audience_rows'] ) && is_array( $_POST['adzworld_audience_rows'] )
+		? adzworld_audience_posted_rows( map_deep( wp_unslash( $_POST['adzworld_audience_rows'] ), 'wp_kses_post' ) ) : array();
 	$clean = array(
 		'order'    => 'shuffled' === $order ? 'shuffled' : 'ordered',
 		'messages' => array(),
@@ -108,10 +141,10 @@ function adzworld_save_audience_messages() {
 		$clean['messages'][ $audience ] = array();
 		$list                           = isset( $rows[ $audience ] ) && is_array( $rows[ $audience ] ) ? $rows[ $audience ] : array();
 		foreach ( $list as $row ) {
-			if ( ! is_array( $row ) || ! isset( $row['text'], $row['placement'] ) || ! is_string( $row['text'] ) || ! is_string( $row['placement'] ) ) {
+			if ( ! isset( $row['text'], $row['placement'] ) ) {
 				continue;
 			}
-			$text = wp_kses( trim( $row['text'] ), adzworld_audience_message_html() );
+			$text = $row['text'];
 			if ( '' === trim( wp_strip_all_tags( $text ) ) ) {
 				continue;
 			}
@@ -119,7 +152,7 @@ function adzworld_save_audience_messages() {
 				return new WP_Error( 'adzworld_audience_invalid', __( 'Use one of the listed placements and up to 20 messages per audience. Each message may contain up to 4,000 characters.', 'adz-world' ) );
 			}
 			$clean['messages'][ $audience ][] = array(
-				'enabled'   => isset( $row['enabled'] ) && '1' === $row['enabled'],
+				'enabled'   => $row['enabled'],
 				'placement' => $row['placement'],
 				'text'      => $text,
 			);
@@ -172,7 +205,7 @@ function adzworld_audience_message_row( $audience, $index, $message = array() ) 
  * @return void
  */
 function adzworld_audience_message_editor() {
-	if ( null !== filter_input( INPUT_POST, 'adzworld_audience_submit' ) ) {
+	if ( adzworld_form_submitted( 'adzworld_audience_submit' ) ) {
 		$result = adzworld_save_audience_messages();
 		echo '<div class="notice ' . esc_attr( is_wp_error( $result ) ? 'notice-error' : 'notice-success' ) . '"><p>'
 			. esc_html( is_wp_error( $result ) ? $result->get_error_message() : __( 'Audience messages saved.', 'adz-world' ) ) . '</p></div>';

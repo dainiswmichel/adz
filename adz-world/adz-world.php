@@ -172,8 +172,7 @@ function adzworld_is_plugin_admin_screen() {
 		return true;
 	}
 
-	$page = filter_input( INPUT_GET, 'page', FILTER_UNSAFE_RAW );
-	$page = is_string( $page ) ? sanitize_key( $page ) : '';
+	$page = adzworld_query_key( 'page' );
 
 	return function_exists( 'adzworld_desk_submenu_slugs' )
 		&& in_array( $page, adzworld_desk_submenu_slugs(), true );
@@ -194,7 +193,7 @@ function adzworld_enqueue_scripts_admin() {
 		'adzworldAdmin',
 		array(
 			'iframePrompt'  => __( 'Enter the HTTPS URL to display in this advertisement:', 'adz-world' ),
-			'iframeInvalid' => __( 'Enter a complete HTTP or HTTPS URL.', 'adz-world' ),
+			'iframeInvalid' => __( 'Enter a complete HTTPS URL.', 'adz-world' ),
 		)
 	);
 }//end adzworld_enqueue_scripts_admin()
@@ -207,12 +206,18 @@ add_action( 'admin_enqueue_scripts', 'adzworld_enqueue_scripts_admin' );
  * Serve or close an ad only for a verified, server-rendered configuration.
  */
 function adzworld_get_advertise_content() {
-	if ( ! adzworld_verify_ad_context( wp_unslash( $_POST ) ) ) {
-		wp_send_json_error( array( 'message' => __( 'The advertising configuration could not be verified. Reload the page before trying again.', 'adz-world' ) ), 403 );
-	}
 	$nonce = isset( $_REQUEST['adz_nonce'] ) && is_string( $_REQUEST['adz_nonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['adz_nonce'] ) ) : '';
 	if ( ! wp_verify_nonce( $nonce, 'adzdotworld' ) ) {
 		wp_send_json_error( array( 'message' => __( 'The advertising request could not be verified.', 'adz-world' ) ), 403 );
+	}
+	$context = array();
+	foreach ( array_merge( adzworld_ad_request_keys(), array( 'adzworld_context' ) ) as $field ) {
+		if ( isset( $_POST[ $field ] ) ) {
+			$context[ $field ] = is_string( $_POST[ $field ] ) ? sanitize_text_field( wp_unslash( $_POST[ $field ] ) ) : false;
+		}
+	}
+	if ( ! adzworld_verify_ad_context( $context ) ) {
+		wp_send_json_error( array( 'message' => __( 'The advertising configuration could not be verified. Reload the page before trying again.', 'adz-world' ) ), 403 );
 	}
 	$closing = isset( $_POST['close_adz'] ) && 'true' === $_POST['close_adz'];
 	if ( ! isset( $_POST['ad_visibility_interval'], $_POST['target'] )

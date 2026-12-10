@@ -439,7 +439,7 @@ function adzworld_save_response_message() {
  */
 function adzworld_response_settings() {
 	$result = null;
-	if ( null !== filter_input( INPUT_POST, 'adzworld_responses_submit', FILTER_UNSAFE_RAW ) ) {
+	if ( adzworld_form_submitted( 'adzworld_responses_submit' ) ) {
 		$result = adzworld_save_response_settings();
 	}
 	if ( true === $result || is_string( $result ) || is_wp_error( $result ) ) {
@@ -489,7 +489,7 @@ function adzworld_response_settings() {
  * @return void
  */
 function adzworld_response_message_settings() {
-	$result = null !== filter_input( INPUT_POST, 'adzworld_response_message_save', FILTER_UNSAFE_RAW ) ? adzworld_save_response_message() : null;
+	$result = adzworld_form_submitted( 'adzworld_response_message_save' ) ? adzworld_save_response_message() : null;
 	if ( true === $result || is_wp_error( $result ) ) {
 		echo '<div class="notice ' . esc_attr( is_wp_error( $result ) ? 'notice-error' : 'notice-success' ) . '"><p>'
 			. esc_html( is_wp_error( $result ) ? $result->get_error_message() : __( 'Response message saved.', 'adz-world' ) ) . '</p></div>';
