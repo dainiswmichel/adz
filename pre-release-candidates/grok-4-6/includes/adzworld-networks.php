@@ -389,7 +389,7 @@ function adzworld_network_slide_html( $id, $mount_now, $load_script ) {
 		}
 
 		if ( $mount_now ) {
-			return '<ins class="adsbygoogle" style="display:block" data-ad-client="' . esc_attr( $row['client'] ) . '" data-ad-slot="' . esc_attr( $row['slot'] ) . '" data-ad-format="auto" data-full-width-responsive="true" data-adzworld-mount="adsense"></ins>';
+			return '<ins class="adsbygoogle" data-ad-client="' . esc_attr( $row['client'] ) . '" data-ad-slot="' . esc_attr( $row['slot'] ) . '" data-ad-format="auto" data-full-width-responsive="true" data-adzworld-mount="adsense"></ins>';
 		}
 
 		return '<div class="adzworld-unit" data-adzworld-mount="adsense" data-client="' . esc_attr( $row['client'] ) . '" data-slot="' . esc_attr( $row['slot'] ) . '"></div>';

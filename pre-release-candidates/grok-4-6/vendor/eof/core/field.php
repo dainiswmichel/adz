@@ -16,6 +16,41 @@ if ( ! class_exists( 'EOF_field' ) ) :
 	class EOF_field {
 
 		/**
+		 * Parent settings object. Declared so PHP 8.2 does not warn on assignment.
+		 *
+		 * @var object|null
+		 */
+		public $parent = null;
+
+		/**
+		 * Option name.
+		 *
+		 * @var string
+		 */
+		public $option_name = '';
+
+		/**
+		 * Option id.
+		 *
+		 * @var string
+		 */
+		public $option_id = '';
+
+		/**
+		 * Field value.
+		 *
+		 * @var mixed
+		 */
+		public $value = null;
+
+		/**
+		 * Field arguments.
+		 *
+		 * @var array<string,mixed>
+		 */
+		public $field = array();
+
+		/**
 		 * __construct
 		 *
 		 * This function will setup the field type data

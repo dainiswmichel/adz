@@ -78,3 +78,47 @@ select.eof-large-select {
 	vertical-align: top !important;
 	border-bottom: 0.5px solid #DDDDDD;
 }
+
+.eof-inline-choice {
+	display: inline-block;
+	margin-right: 10px;
+}
+
+.eof-inline-choice-wide {
+	display: inline-block;
+	margin-right: 15px;
+}
+
+.eof-choice-caption {
+	text-align: center;
+}
+
+.eof-field-note {
+	margin-top: 15px;
+}
+
+.eof-media-preview img {
+	height: auto;
+	max-width: 100%;
+}
+
+.eof-repeat-table tr.clone {
+	display: none;
+}
+
+.loading_data {
+	display: none;
+}
+
+.loading_data.is-visible {
+	display: inline;
+}
+
+.eof-sr-radio {
+	display: none;
+}
+
+.adzworld-premium-note {
+	padding: 5px;
+	width: 99%;
+}

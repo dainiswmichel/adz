@@ -118,7 +118,6 @@ function adz_in_page( $adz_interval_min, $adz_duration ) {
 				success:function(data) {
 					if(data != 'continue'){
 						jQuery('.adz-world-container').html(data);
-						//jQuery('body').show();
 
 						var i = <?php echo (int) absint( $adz_duration ); ?>;
 						var adz_interval = setInterval(function () {
@@ -128,15 +127,12 @@ function adz_in_page( $adz_interval_min, $adz_duration ) {
 							} else {
 								jQuery('.continue_reading').text('Continue reading >>');
 								jQuery('.continue_reading').addClass('close_adz');	
-								jQuery('.continue_reading').css('cusrsor','pointer');						       
 								clearInterval(adz_interval);
 							}
 						}, 1000);
 
 						
 						
-					}else{
-						jQuery('body').show();
 					}					
 				},
 				error: function(errorThrown){
@@ -190,7 +186,7 @@ function adz_in_popup( $adz_interval_min, $adz_duration, $adz_sequence, $adz_tem
 	jQuery(document).ready(function(){
 		var content_after_ad = '<?php echo esc_js( base64_encode( (string) $content ) ); ?>';
 		jQuery('#show_adz').click(function(){
-			jQuery('.adz_popup .close_adz').hide();
+			jQuery('.adz_popup .close_adz').addClass('is-hidden');
 			jQuery.ajax({
 				url: "<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>",
 				type : 'post',
@@ -209,8 +205,7 @@ function adz_in_popup( $adz_interval_min, $adz_duration, $adz_sequence, $adz_tem
 				},
 				success:function(data) {
 					if(data != 'continue'){
-						jQuery('#show_overlay').css('visibility','visible');
-						jQuery('#show_overlay').css('opacity','1');
+						jQuery('#show_overlay').addClass('is-open');
 						jQuery('.adz_popup .content').html(window.atob(data));
 						var i = <?php echo (int) absint( $adz_duration ); ?>;
 						var adz_interval = setInterval(function () {
@@ -220,7 +215,6 @@ function adz_in_popup( $adz_interval_min, $adz_duration, $adz_sequence, $adz_tem
 							} else {
 								jQuery('.continue_reading').text('Continue reading >>');
 								jQuery('.continue_reading').addClass('close_adz');	
-								jQuery('.continue_reading').css('cusrsor','pointer');						       
 								clearInterval(adz_interval);
 							}
 						}, 1000);
@@ -251,8 +245,7 @@ function adz_in_popup( $adz_interval_min, $adz_duration, $adz_sequence, $adz_tem
 
 				},
 				success:function(data) {
-					jQuery('#show_overlay').css('visibility','hidden');
-					jQuery('#show_overlay').css('opacity','0');                        
+					jQuery('#show_overlay').removeClass('is-open');                        
 				},
 				error: function(errorThrown){
 					console.log(errorThrown);

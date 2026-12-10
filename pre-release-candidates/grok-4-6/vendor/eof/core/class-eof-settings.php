@@ -14,6 +14,13 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 class EOF_Settings {
 
+	/**
+	 * Parent settings object. Declared so PHP 8.2 does not warn on assignment.
+	 *
+	 * @var object|null
+	 */
+	public $parent = null;
+
 	// Hold all field classes
 	var $fieldTypes = array();
 

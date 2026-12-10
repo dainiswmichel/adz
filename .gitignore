@@ -13,3 +13,14 @@ wp-config.php
 # Installed check tooling and personal overrides: not source.
 .phpcs/
 .claude/settings.local.json
+
+# Local-only files. Not source.
+/cedar
+/docs/adz-rotation-parameter-inventory-2026-11m-11d.html
+/docs/adz-world-update-ads-profit-2026y-11m-11d-UTC-02h-29m-14s.html
+/docs/burner-review.html
+/docs/burner-review/
+
+# Local copy of an unused candidate slot. The tracked placeholder stays.
+/pre-release-candidates/opencode-big-pickle/*
+!/pre-release-candidates/opencode-big-pickle/.gitkeep

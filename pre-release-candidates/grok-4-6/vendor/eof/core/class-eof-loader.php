@@ -57,6 +57,10 @@ if ( ! class_exists( 'EOF_Loader' ) ) :
 		 * @return void
 		 */
 		function enqueue_scripts() {
+			if ( function_exists( 'adzworld_is_plugin_admin_screen' ) && ! adzworld_is_plugin_admin_screen() ) {
+				return;
+			}
+
 			wp_enqueue_script( 'jquery' );
 			wp_enqueue_style( 'jquery-ui' );
 			wp_enqueue_style( 'eof-style', EOF_URL . 'css/eof-style.css' );

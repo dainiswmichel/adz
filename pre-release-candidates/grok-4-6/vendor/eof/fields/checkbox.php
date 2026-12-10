@@ -83,7 +83,7 @@ if ( ! class_exists( 'EOF_field_checkbox' ) ) :
 					}
 					if ( isset( $this->field['style'] ) && $this->field['style'] == 2 ) {
 						?>
-				<label for="<?php echo "{$this->option_name}[]"; ?>" style="display:inline-block;margin-right:10px;">
+				<label for="<?php echo "{$this->option_name}[]"; ?>" class="eof-inline-choice">
 				<input type="checkbox" name="<?php echo "{$this->option_name}[]"; ?>" id="<?php echo esc_attr( $this->option_id ); ?>" value="<?php echo esc_attr( $key ); ?>" <?php checked( 1, $enabled, true ); ?> >
 						<?php echo $label; ?></label>
 						<?php
@@ -95,7 +95,7 @@ if ( ! class_exists( 'EOF_field_checkbox' ) ) :
 						<?php
 					}
 				}
-				echo '<p class="description" style="margin-top:15px;">' . $this->field['desc'] . '</p>';
+				echo '<p class="description eof-field-note">' . $this->field['desc'] . '</p>';
 			} else {
 				?>
 			<input type="hidden" name="<?php echo esc_attr( $this->option_name ); ?>" value="0" />

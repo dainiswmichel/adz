@@ -15,6 +15,13 @@ if ( ! class_exists( 'EOF_Admin' ) ) :
 	 */
 	class EOF_Admin {
 
+		/**
+		 * Parent settings object. Declared so PHP 8.2 does not warn on assignment.
+		 *
+		 * @var object|null
+		 */
+		public $parent = null;
+
 		var $options_page_id = '';
 
 		public function __construct( $parent ) {

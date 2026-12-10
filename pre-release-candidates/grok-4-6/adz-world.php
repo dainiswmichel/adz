@@ -57,17 +57,44 @@ function activate_adz_world() {
 }
 register_activation_hook( __FILE__, 'activate_adz_world' );
 
+/**
+ * Whether the current admin screen belongs to this plugin.
+ *
+ * @return bool
+ */
+function adzworld_is_plugin_admin_screen() {
+	if ( ! function_exists( 'get_current_screen' ) ) {
+		return false;
+	}
+
+	$screen = get_current_screen();
+
+	if ( ! $screen ) {
+		return false;
+	}
+
+	if ( 'adz_ad' === $screen->post_type ) {
+		return true;
+	}
+
+	return false !== strpos( (string) $screen->id, 'adz' );
+}
+
 /* Function For adding scripts in the front-end */
 
 function adz_enqueue_scripts() {
 	wp_enqueue_style( 'adz_custombox', plugin_dir_url( __FILE__ ) . 'css/overlay.css' );
 	wp_enqueue_style( 'adz_css', plugin_dir_url( __FILE__ ) . '/css/styles.css' );
+	wp_enqueue_style( 'adzworld-template', plugin_dir_url( __FILE__ ) . 'css/adz-template.css', array(), '1.1.0' );
 }//end adz_enqueue_scripts()
 
 add_action( 'wp_enqueue_scripts', 'adz_enqueue_scripts' );
 
 /* Function For adding scripts in the backend */
 function adz_enqueue_scripts_admin() {
+	if ( ! adzworld_is_plugin_admin_screen() ) {
+		return;
+	}
 
 	wp_enqueue_script( 'adz_admin_script', plugin_dir_url( __FILE__ ) . 'js/plugin.js', array( 'jquery' ), '1.1.0', true );
 	wp_localize_script(

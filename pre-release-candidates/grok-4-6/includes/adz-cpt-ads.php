@@ -76,7 +76,7 @@ function ad_network_meta_box_markup_pub( $post ) {
 				<label><b>Affiliation Network Name: </b> </label>		
 			</td>
 			<td>
-				<input type="text" name="affiliation_network_name" value="<?php echo $affiliation_network_name; ?>">
+				<input type="text" name="affiliation_network_name" value="<?php echo esc_attr( $affiliation_network_name ); ?>">
 			</td>
 		</tr>
 		<tr>
@@ -84,7 +84,7 @@ function ad_network_meta_box_markup_pub( $post ) {
 				<label><b>Affiliation Network URL: </b> </label>		
 			</td>
 			<td>
-				<input type="text" name="affiliation_network_url" value="<?php echo $affiliation_network_url; ?>">
+				<input type="text" name="affiliation_network_url" value="<?php echo esc_attr( $affiliation_network_url ); ?>">
 			</td>
 		</tr>
 		<tr>
@@ -92,7 +92,7 @@ function ad_network_meta_box_markup_pub( $post ) {
 				<label><b>Affiliation id: </b></label>		
 			</td>
 			<td>
-				<input type="text" name="affiliation_id" value="<?php echo $affiliation_id; ?>">
+				<input type="text" name="affiliation_id" value="<?php echo esc_attr( $affiliation_id ); ?>">
 			</td>
 
 		</tr>
@@ -123,7 +123,7 @@ function network_adz_id_column( $column, $post_id ) {
 		case 'network_ad_id':
 			$Id = get_post_meta( $post_id, 'network_ad_id', true );
 
-				echo $Id;
+				echo esc_html( $Id );
 			break;
 
 	}
@@ -276,7 +276,7 @@ function adz_template_setting() {
 		}
 	}
 
-	echo "</select> <span class='loading_data' style='display:none'>Please Wait While its Loading...</span>";
+	echo "</select> <span class='loading_data'>Please Wait While its Loading...</span>";
 	echo '<br><label>Enter Header Text here.</label><br>';
 	echo '<textarea name="header_text" id="header_text"></textarea>';
 	echo '<br><label>Select Text Alignment For Header.</label><br>';

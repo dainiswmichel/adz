@@ -70,7 +70,6 @@ function adz_get_advertise( $ad_visibility, $ad_visibility_interval, $repeat_tim
 									} else {
 										jQuery('.continue_reading').text('Continue >>');
 										jQuery('.continue_reading').addClass('close_adz');	
-										jQuery('.continue_reading').css('cusrsor','pointer');						       
 										clearInterval(adz_interval);
 										repeat_adz = 'no';
 									}
@@ -85,7 +84,6 @@ function adz_get_advertise( $ad_visibility, $ad_visibility_interval, $repeat_tim
 									} else {
 										jQuery('.continue_reading').text('Continue >>');
 										jQuery('.continue_reading').addClass('close_adz');	
-										jQuery('.continue_reading').css('cusrsor','pointer');						       
 										clearInterval(adz_interval);
 										repeat_adz = 'no';
 									}
@@ -93,8 +91,6 @@ function adz_get_advertise( $ad_visibility, $ad_visibility_interval, $repeat_tim
 							<?php } ?>
 
 
-						}else{
-							//jQuery('body').show();
 						}					
 					},
 					error: function(errorThrown){
@@ -182,8 +178,7 @@ function adz_get_advertise_popup( $ad_visibility, $ad_visibility_interval, $repe
 				success:function(data) {
 				
 					if(jQuery.trim(data) != 'continue'){
-						jQuery('#show_overlay').css('visibility','visible');
-						jQuery('#show_overlay').css('opacity','1');
+						jQuery('#show_overlay').addClass('is-open');
 						jQuery('.adz_popup .content').html(window.atob(data));
 						
 
@@ -195,7 +190,6 @@ function adz_get_advertise_popup( $ad_visibility, $ad_visibility_interval, $repe
 							} else {
 								jQuery('.continue_reading').text('Continue >>');
 								jQuery('.continue_reading').addClass('close_adz');	
-								jQuery('.continue_reading').css('cusrsor','pointer');						       
 								clearInterval(adz_interval);
 								repeat_adz = 'no';
 							}
@@ -224,8 +218,7 @@ function adz_get_advertise_popup( $ad_visibility, $ad_visibility_interval, $repe
 					adz_nonce: '<?php echo esc_js( wp_create_nonce( 'adzdotworld' ) ); ?>' 
 				},
 				success:function(data) {
-					jQuery('#show_overlay').css('visibility','hidden');
-					jQuery('#show_overlay').css('opacity','0');    
+					jQuery('#show_overlay').removeClass('is-open');    
 					repeat_adz = 'yes';            
 				},
 				error: function(errorThrown){

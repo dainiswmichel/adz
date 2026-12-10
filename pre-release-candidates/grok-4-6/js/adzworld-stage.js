@@ -88,7 +88,6 @@
 		ins.setAttribute( 'data-ad-slot', unit.getAttribute( 'data-slot' ) || '' );
 		ins.setAttribute( 'data-ad-format', 'auto' );
 		ins.setAttribute( 'data-full-width-responsive', 'true' );
-		ins.style.display = 'block';
 		unit.appendChild( ins );
 		unit.setAttribute( 'data-adzworld-mounted', '1' );
 		pushAdsense( ins );
@@ -160,6 +159,33 @@
 	}
 
 	/**
+	 * Move the flat track with is-at-0 through is-at-47.
+	 *
+	 * @param {HTMLElement} track Track.
+	 * @param {number}      index Active index.
+	 */
+	function placeTrack( track, index ) {
+		var classes = track.className.split( /\s+/ );
+		var next    = [];
+		var i;
+		var name;
+
+		for ( i = 0; i < classes.length; i++ ) {
+			name = classes[ i ];
+
+			if ( name && 0 !== name.indexOf( 'is-at-' ) ) {
+				next.push( name );
+			}
+		}
+
+		if ( index >= 0 && index <= 47 ) {
+			next.push( 'is-at-' + index );
+		}
+
+		track.className = next.join( ' ' );
+	}
+
+	/**
 	 * Show one slide and mount its unit.
 	 *
 	 * @param {HTMLElement}   stage  Stage.
@@ -185,7 +211,7 @@
 		}
 
 		if ( 'flat' === display && track ) {
-			track.style.transform = 'translateX(' + ( -100 * index ) + '%)';
+			placeTrack( track, index );
 		}
 
 		for ( i = 0; i < dotCount; i++ ) {

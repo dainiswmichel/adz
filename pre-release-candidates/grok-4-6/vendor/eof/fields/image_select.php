@@ -82,12 +82,12 @@ if ( ! class_exists( 'EOF_field_image_select' ) ) :
 					$enabled = 1;
 				}
 				?>
-				<label for="<?php echo esc_attr( $this->option_name ); ?>" style="display:inline-block;margin-right:15px;">
+				<label for="<?php echo esc_attr( $this->option_name ); ?>" class="eof-inline-choice-wide">
 				<input type="radio" name="<?php echo esc_attr( $this->option_name ); ?>" id="<?php echo esc_attr( $this->option_id ); ?>" data-image="<?php echo esc_attr( $option['img_url'] ); ?>" class="radioImageSelect" value="<?php echo esc_attr( $key ); ?>" <?php checked( 1, $enabled, true ); ?> >
-				<p style="text-align:center;"><?php echo esc_html( $option['label'] ); ?></p></label>
+				<p class="eof-choice-caption"><?php echo esc_html( $option['label'] ); ?></p></label>
 				<?php
 			}
-			echo '<p class="description" style="margin-top:15px;">' . $this->field['desc'] . '</p>';
+			echo '<p class="description eof-field-note">' . $this->field['desc'] . '</p>';
 		}
 
 		public function sanitize( $input ) {

@@ -161,7 +161,7 @@ jQuery( document ).ready(
 					function (e) {
 						$( this )
 						// First all we are need to hide the radio input.
-						.hide()
+						.addClass( 'eof-sr-radio' )
 						// And add new img element by data-image source.
 						.after( '<img src="' + $( this ).data( 'image' ) + '" alt="radio image" />' );
 

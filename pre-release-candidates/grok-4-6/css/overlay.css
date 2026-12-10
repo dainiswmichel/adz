@@ -57,3 +57,16 @@ z-index: 99;
 	width: 70%;
 	}
 }
+
+.adz_overlay.is-open {
+	opacity: 1;
+	visibility: visible;
+}
+
+.continue_reading.close_adz {
+	cursor: pointer;
+}
+
+.adz_popup .close_adz.is-hidden {
+	display: none;
+}

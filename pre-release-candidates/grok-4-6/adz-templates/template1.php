@@ -36,22 +36,6 @@ $uses_iframe  = false !== strpos( $ad_markup, 'adzworld_iframe' );
 $ad_body      = $uses_iframe ? do_shortcode( $ad_markup ) : $ad_markup;
 $ad_allowed   = function_exists( 'adzworld_ad_allowed_html' ) ? adzworld_ad_allowed_html() : array();
 
-$style = '<style>
-#adz_header_container { background:#4A7354; border:1px solid #104A1F; left:0; position:fixed; width:100%; top:0; }
-#adz_header_content { margin:0 auto; width:100%; }
-#adz_container { margin:0 auto; overflow:auto; padding:80px 0; text-align:center; }
-#adz_footer_container { background:#4A7354; border:1px solid #104A1F; bottom:0; height:60px; left:0; position:fixed; width:100%; }
-#adz_footer_content { line-height:60px; margin:0 auto; width:100%; }
-.adz_popup #adz_header_container, .adz-world-container #adz_header_container, .adz-world-category-wapper #adz_header_container { position:inherit; }
-.adz_popup #adz_footer_container, .adz-world-container #adz_footer_container, .adz-world-category-wapper #adz_footer_container { position:inherit; }
-.adz_header_text, .adz_footer_text { color:#fff; }
-.adz_timer { font-size:22px; }
-.adz_popup #adz_container { max-height:600px; overflow-y:scroll; }
-.adzworld-align-left { text-align:left; }
-.adzworld-align-right { text-align:right; }
-.adzworld-align-center { text-align:center; }
-</style>';
-
 $header_class = 'adzworld-align-' . $header_align;
 $footer_class = 'adzworld-align-' . $footer_align;
 
@@ -99,21 +83,7 @@ if ( isset( $display_type ) && 'thru_page' === $display_type ) {
 			});
 		});
 	</script>
-	<style>
-	#adz_header_container { background:#4A7354; border:1px solid #104A1F; left:0; position:fixed; width:100%; top:0; }
-	#adz_header_content { margin:0 auto; width:100%; }
-	#adz_container { margin:0 auto; overflow:auto; padding:80px 0; text-align:center; }
-	#adz_footer_container { background:#4A7354; border:1px solid #104A1F; bottom:0; height:60px; left:0; position:fixed; width:100%; }
-	#adz_footer_content { line-height:60px; margin:0 auto; width:100%; }
-	.adz_popup #adz_header_container, .adz-world-container #adz_header_container, .adz-world-category-wapper #adz_header_container { position:inherit; }
-	.adz_popup #adz_footer_container, .adz-world-container #adz_footer_container, .adz-world-category-wapper #adz_footer_container { position:inherit; }
-	.adz_header_text, .adz_footer_text { color:#fff; }
-	.adz_timer { font-size:22px; }
-	.adz_popup #adz_container { max-height:600px; overflow-y:scroll; }
-	.adzworld-align-left { text-align:left; }
-	.adzworld-align-right { text-align:right; }
-	.adzworld-align-center { text-align:center; }
-	</style>
+	<link rel="stylesheet" href="<?php echo esc_url( plugins_url( 'css/adz-template.css', dirname( __DIR__ ) . '/adz-world.php' ) ); ?>">
 	</head>
 	<div id="adz_header_container">
 		<div id="adz_header_content" class="<?php echo esc_attr( $header_class ); ?>">
@@ -140,7 +110,6 @@ if ( isset( $display_type ) && 'thru_page' === $display_type ) {
 	$chrome .= '<div id="adz_footer_container"><div id="adz_footer_content" class="' . esc_attr( $footer_class ) . '">';
 	$chrome .= '<a href="javascript:void(0)" class="adz_footer_text"><p class="continue_reading">' . esc_html( $footer_text );
 	$chrome .= ' <span class="adz_timer"></span> ' . esc_html__( 'seconds', 'adz-world' ) . '</p></a></div></div>';
-	$chrome .= $style;
 
 	echo esc_html( base64_encode( $chrome ) );
 }

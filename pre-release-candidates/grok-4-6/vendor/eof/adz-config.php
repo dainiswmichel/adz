@@ -221,8 +221,6 @@ add_action( 'init', 'adz_setings_setup' );
 
 function adz_rotation_setting_array() {
 	global $adz_ad_network_base_url;
-	$adz_publisher_options = get_option( 'adz_publisher_options' );
-	$publisher_user_id     = $adz_publisher_options['adz_registered']['publisher_user_id'];
 
 		$rotation_array = array(
 			'ad_settings_head' => array(
@@ -234,7 +232,7 @@ function adz_rotation_setting_array() {
 				'id'      => 'eof_html',
 				'type'    => 'html',
 				'title'   => '',
-				'content' => '<div style="width:99%; padding: 5px;" class="updated below-h2"><a class="button button-primary" href="' . $adz_ad_network_base_url . 'shop/premium-plugin-membership/" target="_blank">Try the Premium version Click to Purchase. </a></div>',
+				'content' => '<div class="updated below-h2 adzworld-premium-note"><a class="button button-primary" href="' . $adz_ad_network_base_url . 'shop/premium-plugin-membership/" target="_blank">Try the Premium version Click to Purchase. </a></div>',
 			),
 			'ad_settings'      => array(
 				'title'      => 'Ad Settings',

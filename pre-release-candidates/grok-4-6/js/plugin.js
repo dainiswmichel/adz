@@ -4,7 +4,7 @@ jQuery( document ).ready(
 		jQuery( '#adz_template_list' ).change(
 			function () {
 				var selected_template = jQuery( this ).val();
-				jQuery( '.loading_data' ).show();
+				jQuery( '.loading_data' ).addClass( 'is-visible' );
 				jQuery.ajax(
 					{
 						url: (window.adzworldAdmin && adzworldAdmin.ajax_url) ? adzworldAdmin.ajax_url : '',
@@ -38,7 +38,7 @@ jQuery( document ).ready(
 							if (obj.footer_style == 'center') {
 								jQuery( '#footer_center' ).prop( "checked", true );
 							}
-							jQuery( '.loading_data' ).hide();
+							jQuery( '.loading_data' ).removeClass( 'is-visible' );
 
 						},
 						error: function (errorThrown) {
